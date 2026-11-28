@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.tile.openstreetmap.org https://cdnjs.cloudflare.com https://koddsyiellxgdfhfmfqz.supabase.co; connect-src 'self' https://koddsyiellxgdfhfmfqz.supabase.co wss://koddsyiellxgdfhfmfqz.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Comunidad NautikNav</title>
 <meta name="description" content="La comunidad de NautikNav: lugares de pesca, peligros, rutas y barcos en vivo en Florida. La misma comunidad que en la app.">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
 <!-- Colores, letras y fondo: estilo.css (común a toda la web). Aquí solo lo propio de esta página. -->
 <link rel="stylesheet" href="estilo.css">
 <style>
@@ -94,8 +95,8 @@
 
 <main id="app"><p class="vacio">…</p></main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
 <script>
 // Comunidad web de NautikNav: la MISMA base de datos que la app (Supabase). Las reglas de seguridad están en el servidor.
 const sb = supabase.createClient('https://koddsyiellxgdfhfmfqz.supabase.co', 'sb_publishable_j7f-vceUGS36pXBTp8EIHw_sZw7ZB9a');
@@ -422,10 +423,23 @@ async function pantallaPerfil(id) {
       document.getElementById('salir').onclick = async () => { await sb.auth.signOut(); ir('#'); };
       document.getElementById('borrar-cuenta').onclick = async () => {
         if (!confirm(T('Se borran tu perfil, publicaciones, comentarios y me gusta. No se puede deshacer. ¿Seguro?', 'Your profile, posts, comments and likes will be deleted. This cannot be undone. Sure?'))) return;
-        try { datos(await sb.rpc('borrar_mi_cuenta')); await sb.auth.signOut({ scope: 'local' }); ir('#'); } catch (e) { fallo(e); }
+        try { await borrarMisFotos(yo.id); datos(await sb.rpc('borrar_mi_cuenta')); await sb.auth.signOut({ scope: 'local' }); ir('#'); } catch (e) { fallo(e); }
       };
     }
   } catch (e) { fallo(e); }
+}
+
+// Borra todas mis fotos (carpeta fotos/<mi id>/) antes de borrar la cuenta: borrar la cuenta en la base de
+// datos no borra los archivos. Si algo falla, no se borra la cuenta (mejor reintentar que dejar fotos sueltas).
+async function borrarMisFotos(id) {
+  const cajon = sb.storage.from('fotos');
+  for (let vuelta = 0; vuelta < 50; vuelta++) {
+    const { data, error } = await cajon.list(id, { limit: 100 });
+    if (error) throw error;
+    if (!data?.length) return;
+    const { error: fallo } = await cajon.remove(data.map((f) => `${id}/${f.name}`));
+    if (fallo) throw fallo;
+  }
 }
 
 // Subir una foto a mi carpeta del servidor (máx. ~5 MB).
