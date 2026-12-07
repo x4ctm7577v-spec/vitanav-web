@@ -60,6 +60,12 @@
   :focus-visible { outline: 3px solid var(--aqua); outline-offset: 3px; border-radius: 10px; }
   body:not(.en) [lang="en"], body.en [lang="es"] { display: none !important; }
 
+  /* En teléfonos y tabletas, sin el desenfoque de "cristal": encima de las animaciones hacía que la página se trabara */
+  @media (hover: none), (max-width: 760px) {
+    .barra .ancho { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(8, 92, 150, 0.94); }
+    .pieza { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  }
+
   /* ── Barra ── */
   .barra { position: fixed; top: 0; left: 0; right: 0; z-index: 20; padding-top: env(safe-area-inset-top, 0px); }
   .barra .ancho { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -274,7 +280,7 @@
   <div class="ancho">
     <div class="marca">
       <span class="logo-caja" aria-hidden="true">
-        <svg width="26" height="26" viewBox="180 150 664 720"><path d="M512 196 L676 566 Q 512 476 348 566 Z" fill="#7ff0e6" stroke="#7ff0e6" stroke-width="18" stroke-linejoin="round"/><path d="M286 676 Q 342 624 398 676 T 512 676 T 626 676 T 738 676" fill="none" stroke="#7ff0e6" stroke-width="46" stroke-linecap="round"/><path d="M362 786 Q 400 750 438 786 T 512 786 T 586 786 T 662 786" fill="none" stroke="#4fb8b3" stroke-width="38" stroke-linecap="round"/></svg>
+        <svg width="30" height="30" viewBox="100 115 824 824"><g transform="translate(0 -112)"><defs><clipPath id="lgOla"><rect width="1024" height="728"/></clipPath></defs><g clip-path="url(#lgOla)"><g fill="#7ff0e6" transform="translate(512 560) scale(1.22) translate(-532 -600)"><path d="M296 614 L828 500 Q862 494 850 526 L796 660 Q782 690 748 694 L226 734 Q186 738 202 700 Q232 640 296 614 Z"/><path d="M332 578 L358 512 Q366 496 386 494 L540 478 Q574 476 600 484 L742 492 Z"/><path d="M226 470 Q214 452 236 448 L300 446 Q320 448 330 462 L350 486 L314 540 Z"/><circle cx="438" cy="646" r="24" fill="#0a2336"/><circle cx="516" cy="630" r="24" fill="#0a2336"/><circle cx="594" cy="614" r="24" fill="#0a2336"/></g></g><g fill="none" stroke-linecap="round"><path d="M150 752 C 210 708 270 708 330 752 S 450 796 510 752 S 630 708 690 752 S 810 796 874 752" stroke="#0a2336" stroke-width="76"/><path d="M150 752 C 210 708 270 708 330 752 S 450 796 510 752 S 630 708 690 752 S 810 796 874 752" stroke="#7ff0e6" stroke-width="40"/><path d="M150 842 C 210 798 270 798 330 842 S 450 886 510 842 S 630 798 690 842 S 810 886 874 842" stroke="#4fb8b3" stroke-width="40"/></g></g></svg>
       </span>
       <span>Nautik<span style="color: var(--aqua)">Nav</span></span>
     </div>
@@ -720,9 +726,10 @@
   const ctx = lienzo.getContext('2d');
   let ancho = 0, alto = 0, t = 0;
   function medir() {
-    const r = lienzo.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    const r = lienzo.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5);
     ancho = r.width; alto = r.height; lienzo.width = ancho * d; lienzo.height = alto * d; ctx.setTransform(d, 0, 0, d, 0, 0);
   }
+  const paso = innerWidth < 700 ? 0.11 : 0.06;
   const centros = [{ x: 0.72, y: 0.42, s: 1 }, { x: 0.2, y: 0.85, s: 0.7 }, { x: 0.95, y: 0.95, s: 0.6 }];
   function dibujar() {
     ctx.clearRect(0, 0, ancho, alto);
@@ -731,7 +738,7 @@
       for (let k = 1; k <= 11; k++) {
         const base = k * 34 * c.s * Math.max(1, ancho / 1200);
         ctx.beginPath();
-        for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.06) {
+        for (let a = 0; a <= Math.PI * 2 + 0.01; a += paso) {
           const ruido = Math.sin(a * 3 + t * 0.6 + k) * 8 + Math.sin(a * 5 - t * 0.4 + k * 0.7) * 5 + Math.cos(a * 2 + k) * 10;
           const r = base + ruido;
           const x = c.x * ancho + Math.cos(a) * r * 1.35, y = c.y * alto + Math.sin(a) * r;
@@ -747,10 +754,19 @@
     [[0.08, 0.3, '14'], [0.45, 0.2, '9'], [0.58, 0.75, '6'], [0.33, 0.62, '11'], [0.88, 0.18, '23'], [0.15, 0.55, '8']]
       .forEach(([x, y, n]) => ctx.fillText(n, x * ancho, y * alto));
   }
-  function bucle() { t += 0.012; dibujar(); requestAnimationFrame(bucle); }
+  // Solo se anima mientras se ve y la pestaña está delante, a ~30 cuadros por segundo (en el teléfono se trababa).
+  let cartaVisible = true, cartaPedido = 0, cartaAntes = 0;
+  function bucle(ahora) {
+    if (!cartaVisible || document.hidden) { cartaPedido = 0; return; }
+    if (ahora - cartaAntes >= 33) { t += 0.024; dibujar(); cartaAntes = ahora; }
+    cartaPedido = requestAnimationFrame(bucle);
+  }
+  function seguirCarta() { if (!sinMovimiento && !cartaPedido && cartaVisible && !document.hidden) cartaPedido = requestAnimationFrame(bucle); }
   medir(); dibujar();
   addEventListener('resize', () => { medir(); dibujar(); });
-  if (!sinMovimiento) requestAnimationFrame(bucle);
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { cartaVisible = e.isIntersecting; seguirCarta(); }).observe(lienzo);
+  document.addEventListener('visibilitychange', seguirCarta);
+  seguirCarta();
 
   // ── Demostración animada: un "video" de cómo se usa la app ──
   (() => {
@@ -863,9 +879,10 @@
     // Quieta, muestra el momento de navegar; se reproduce sola al verla (salvo "reducir movimiento").
     t = 12; pintar();
     if (!sinMovimiento && 'IntersectionObserver' in window) {
-      let primera = true;
+      let primera = true, fueraDeVista = false;
       new IntersectionObserver((e) => {
-        if (e[0].isIntersecting && primera) { primera = false; t = 0; reproducir(true); }
+        if (e[0].isIntersecting && primera) { primera = false; t = 0; reproducir(true); return; }
+        if (!primera) { if (!e[0].isIntersecting && jugando) { fueraDeVista = true; reproducir(false); } else if (e[0].isIntersecting && fueraDeVista) { fueraDeVista = false; reproducir(true); } }
       }, { threshold: 0.4 }).observe($('demo'));
     }
   })();
@@ -895,7 +912,8 @@
   }
   construir();
   addEventListener('resize', construir);
-  addEventListener('scroll', avanzar, { passive: true });
+  let rutaPedida = false;
+  addEventListener('scroll', () => { if (!rutaPedida) { rutaPedida = true; requestAnimationFrame(() => { rutaPedida = false; avanzar(); }); } }, { passive: true });
   document.fonts?.ready.then(construir);
 </script>
 
@@ -1013,7 +1031,7 @@
 
     function medir() {
       const r = div.getBoundingClientRect();
-      ancho = r.width; alto = r.height; dpr = Math.min(devicePixelRatio || 1, 2);
+      ancho = r.width; alto = r.height; dpr = Math.min(devicePixelRatio || 1, 1.5);
       for (const cv of [atras, delante]) { cv.width = ancho * dpr; cv.height = alto * dpr; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
       if (render) {
         render.setPixelRatio(dpr); render.setSize(ancho, alto, false);
