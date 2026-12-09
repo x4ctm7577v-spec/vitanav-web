@@ -3,705 +3,545 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="description" content="NautikNav: navegación para barcos de recreo en Florida. Ruta segura que esquiva bajos y rocas, alarma de profundidad, clima por horas y SOS.">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<title>NautikNav · Navega sin límites</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="description" content="NautikNav: navegación para barcos de recreo en Florida. Ruta segura según tu calado, alarma de bajos con voz, clima por horas, cartas NOAA y SOS. Para iPhone.">
+<meta name="theme-color" content="#061a2b">
+<title>NautikNav · Navega sin miedo a encallar</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<!-- Colores, letras y medidas: estilo.css (común a toda la web). Aquí solo lo propio de la portada. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="estilo.css">
+<link rel="preload" as="image" href="img/ruta.webp" type="image/webp">
 <style>
-  /* Layout: una noche en Biscayne Bay. Una carta viva de fondo, una ruta naranja que baja por toda la
-     página y 4 paradas del viaje (antes de salir → salida → en el agua → de vuelta). Un solo aspecto:
-     noche náutica (diseño oscuro a propósito). */
+  /* Portada de NautikNav. Colores y letras: estilo.css. Sin animaciones de fondo ni lienzos:
+     todo es HTML y CSS estático, para que el scroll vaya suave en cualquier teléfono. */
+  :root { --max: 1120px; --hueco: clamp(64px, 10vw, 120px); }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { background: var(--noche); background-image: linear-gradient(180deg, #2bb8ea 0%, #189fdc 9%, #1089cb 20%, #0c6fae 34%, #0a5489 48%, #093b63 62%, #072840 76%, #051a2c 88%, #04121f 100%); color: var(--texto); font: 17px/1.6 var(--f-texto); overflow-x: hidden; }
-  /* Olas animadas (espuma blanca que se mueve a distintas velocidades) */
-  .olas { display: block; width: 100%; height: clamp(60px, 9vw, 130px); }
-  .olas use { animation: ola 14s cubic-bezier(.55,.5,.45,.5) infinite; }
-  .olas use:nth-child(1) { animation-delay: -2s; animation-duration: 9s; }
-  .olas use:nth-child(2) { animation-delay: -3s; animation-duration: 12s; }
-  .olas use:nth-child(3) { animation-delay: -4s; animation-duration: 15s; }
-  .olas use:nth-child(4) { animation-delay: -5s; animation-duration: 22s; }
-  @keyframes ola { 0% { transform: translate3d(-90px, 0, 0); } 100% { transform: translate3d(85px, 0, 0); } }
-  @media (prefers-reduced-motion: reduce) { .olas use { animation: none; } }
-  .ola-sep { margin-block: -1px; }
-  .ola-sep.volteada { transform: scaleY(-1); }
-  /* Reflejos de sol en el agua */
-  .brillos { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.55;
-    background:
-      radial-gradient(12px 4px at 20% 30%, rgba(255,255,255,0.9), transparent),
-      radial-gradient(18px 5px at 70% 22%, rgba(255,255,255,0.8), transparent),
-      radial-gradient(10px 3px at 45% 60%, rgba(255,255,255,0.85), transparent),
-      radial-gradient(16px 4px at 85% 70%, rgba(255,255,255,0.8), transparent),
-      radial-gradient(14px 4px at 10% 80%, rgba(255,255,255,0.8), transparent),
-      radial-gradient(20px 5px at 60% 85%, rgba(255,255,255,0.7), transparent); }
-  @media (prefers-reduced-motion: no-preference) {
-    .brillos { animation: brillar 5s ease-in-out infinite alternate; }
-    @keyframes brillar { 0% { opacity: 0.25; transform: translateX(-12px); } 100% { opacity: 0.7; transform: translateX(12px); } }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--noche); color: var(--texto); font: 400 17px/1.6 var(--f-texto);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
-  .banda { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  .ancho { max-width: 1180px; margin: 0 auto; position: relative; }
-  h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -0.035em; }
-  p { margin: 0; }
-  .dato { font-family: var(--f-dato); font-variant-numeric: tabular-nums; }
-  .niebla { color: var(--niebla); }
-  .rotulo { font: 700 12px var(--f-dato); letter-spacing: 0.16em; text-transform: uppercase; color: #fff; align-self: flex-start;
-    background: rgba(5, 50, 90, 0.32); border: 1px solid rgba(255,255,255,0.3); padding: 6px 12px; border-radius: 999px; }
-  a { color: var(--aqua); }
-  :focus-visible { outline: 3px solid var(--aqua); outline-offset: 3px; border-radius: 10px; }
   body:not(.en) [lang="en"], body.en [lang="es"] { display: none !important; }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: var(--aqua); }
+  h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+  p { margin: 0; text-wrap: pretty; }
+  .ancho { max-width: var(--max); margin: 0 auto; padding: 0 clamp(18px, 4vw, 32px); }
+  .salta { position: absolute; left: -999px; top: 8px; background: var(--aqua); color: var(--tinta); padding: 10px 14px; border-radius: var(--r-chico); font-weight: 700; z-index: 99; }
+  .salta:focus { left: 8px; }
+  :focus-visible { outline: 3px solid var(--aqua); outline-offset: 3px; border-radius: 6px; }
 
-  /* En teléfonos y tabletas, sin el desenfoque de "cristal": encima de las animaciones hacía que la página se trabara */
-  @media (hover: none), (max-width: 760px) {
-    .barra .ancho { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(8, 92, 150, 0.94); }
-    .pieza { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  /* ── Cabecera ── */
+  .cabecera {
+    position: sticky; top: 0; z-index: 20; padding-top: env(safe-area-inset-top, 0px);
+    background: rgba(6, 26, 43, 0.86); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .cabecera .ancho { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+  .marca { display: flex; align-items: center; gap: 10px; color: var(--texto); text-decoration: none; font: 800 20px/1 var(--f-display); letter-spacing: -0.02em; margin-right: auto; }
+  .marca b { color: var(--aqua); font-weight: 800; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; background: #0a2336; border: 1px solid rgba(127, 240, 230, 0.35); display: grid; place-items: center; }
+  .nav-enlaces { display: flex; gap: 2px; }
+  .nav-enlaces a { color: var(--niebla); text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 12px; border-radius: var(--r-pildora); transition: background-color 0.15s, color 0.15s; }
+  .nav-enlaces a:hover { color: var(--texto); background: var(--casco); }
+  .idiomas { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-pildora); background: var(--casco); }
+  .idiomas button {
+    min-width: 44px; min-height: 40px; border: 0; border-radius: var(--r-pildora); background: transparent;
+    color: var(--niebla); font: 700 13px var(--f-texto); cursor: pointer; transition: background-color 0.15s, color 0.15s;
+  }
+  .idiomas button[aria-pressed="true"] { background: var(--aqua); color: var(--tinta); }
+
+  /* ── Botones ── */
+  .boton {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 24px;
+    border-radius: var(--r-pildora); font: 700 16px var(--f-texto); text-decoration: none; white-space: nowrap;
+    transition: transform 0.15s ease-out, background-color 0.15s, box-shadow 0.15s;
+  }
+  .boton:active { transform: scale(0.97); }
+  .boton-principal { background: var(--aqua); color: var(--tinta); box-shadow: 0 10px 30px -10px rgba(127, 240, 230, 0.55); }
+  .boton-principal:hover { background: #a3f6ef; }
+  .boton-borde { color: var(--texto); border: 1px solid var(--hilo); }
+  .boton-borde:hover { background: var(--casco); }
+  .boton-chico { min-height: 42px; padding: 0 16px; font-size: 14px; }
+  .apple { width: 18px; height: 18px; flex: none; }
+
+  /* ── Héroe ── */
+  .heroe {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(60% 70% at 80% 30%, rgba(24, 159, 220, 0.28), transparent 70%),
+      radial-gradient(50% 60% at 10% 0%, rgba(127, 240, 230, 0.10), transparent 70%),
+      linear-gradient(180deg, #0b2c48 0%, var(--noche) 100%);
+  }
+  .heroe .ancho { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(32px, 5vw, 72px); align-items: center; padding-top: clamp(40px, 7vw, 88px); padding-bottom: clamp(48px, 7vw, 96px); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: var(--r-pildora);
+    background: rgba(127, 240, 230, 0.10); border: 1px solid rgba(127, 240, 230, 0.28); color: var(--aqua);
+    font-weight: 700; font-size: 13px; letter-spacing: 0.04em;
+  }
+  .heroe h1 { font-size: clamp(42px, 7vw, 76px); line-height: 0.98; letter-spacing: -0.045em; margin: 20px 0 18px; }
+  .heroe h1 em { font-style: normal; color: var(--aqua); }
+  .bajada { font-size: clamp(18px, 2vw, 21px); color: var(--niebla); max-width: 34ch; }
+  .lista-check { list-style: none; padding: 0; margin: 24px 0 30px; display: grid; gap: 10px; }
+  .lista-check li { display: flex; gap: 12px; align-items: flex-start; font-weight: 600; }
+  .lista-check svg { flex: none; margin-top: 3px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .nota { color: var(--niebla); font-size: 14px; margin-top: 14px; }
+  .oferta {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 10px 16px; border-radius: var(--r-medio);
+    background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a; font-weight: 700; font-size: 15px;
   }
 
-  /* ── Barra ── */
-  .barra { position: fixed; top: 0; left: 0; right: 0; z-index: 20; padding-top: env(safe-area-inset-top, 0px); }
-  .barra .ancho { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    background: rgba(8, 92, 150, 0.55); backdrop-filter: blur(14px) saturate(150%); border: 1px solid var(--hilo);
-    border-radius: 999px; padding: 8px 8px 8px 16px; }
-  .marca { display: flex; align-items: center; gap: 10px; font: 800 19px var(--f-display); letter-spacing: -0.03em; }
-  .marca svg { flex: none; }
-  .logo-caja { width: 38px; height: 38px; border-radius: 11px; background: #0a2336; display: grid; place-items: center; flex: none;
-    border: 1px solid rgba(127,240,230,0.35); }
-  .der { display: flex; align-items: center; gap: 8px; }
-  .idiomas { display: flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.06); }
-  .idiomas button { font: 700 12px var(--f-dato); color: var(--niebla); background: none; border: 0; padding: 7px 11px; border-radius: 999px; cursor: pointer; }
-  .idiomas button[aria-pressed="true"] { background: var(--texto); color: var(--tinta); }
-  .pildora { font: 700 14px var(--f-texto); color: var(--tinta); background: linear-gradient(90deg, var(--aqua), #2bc5da); text-decoration: none; padding: 9px 16px; border-radius: 999px; white-space: nowrap; }
-
-  /* ── Héroe: carta viva ── */
-  .heroe { position: relative; overflow: hidden; isolation: isolate; }
-  #carta-viva { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-  .heroe::after { content: ""; position: absolute; inset: 0; z-index: -1;
-    background: radial-gradient(60% 55% at 78% 45%, rgba(127,240,230,0.30), transparent 70%),
-                radial-gradient(55% 45% at 12% 0%, rgba(255,236,170,0.45), transparent 70%); }
-  .heroe .ancho { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; padding-block: 140px 40px; }
-  .heroe .olas { position: relative; z-index: 1; margin-top: -10px; }
-  .heroe h1, .final h2 { text-shadow: 0 4px 24px rgba(4, 50, 90, 0.35); }
-  .heroe .texto { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
-  .heroe h1 { font-size: clamp(46px, 8.2vw, 104px); line-height: 0.92; font-weight: 800; }
-  .heroe h1 .naranja { color: var(--ruta); }
-  .heroe h1 .hueco { -webkit-text-stroke: 1.5px var(--texto); color: transparent; }
-  .heroe .bajada { font-size: 19px; color: var(--niebla); max-width: 31em; }
-  .acciones { display: flex; flex-wrap: wrap; gap: 12px; }
-  .boton { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; border-radius: 18px; padding: 14px 22px; font: 800 16px var(--f-texto); border: 1.5px solid transparent; }
-  .boton.claro { background: linear-gradient(90deg, var(--aqua), #2bc5da); color: var(--tinta); box-shadow: 0 12px 30px rgba(127, 240, 230, 0.25); }
-  .boton.claro small, .boton.hilo small { display: block; font: 600 11px var(--f-texto); opacity: 0.65; }
-  .boton.hilo { border-color: var(--hilo); color: var(--texto); background: rgba(255,255,255,0.03); }
-  .tarjeta-comunidad { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; padding: 24px; border-radius: 24px; background: rgba(255,255,255,0.12); border: 1px solid var(--hilo); }
-  .puntos-heroe { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 8px; font-size: 17px; }
-  .puntos-heroe li { display: flex; gap: 10px; align-items: baseline; }
-  .puntos-heroe li::before { content: "✓"; color: var(--aqua); font-weight: 800; }
-  .precio-corto { margin: 0; color: var(--niebla); font-size: 15px; font-weight: 600; }
-  .etiqueta-premium, .etiqueta-gratis { display: inline-block; vertical-align: middle; font: 700 11px var(--f-texto); letter-spacing: 0.04em; padding: 3px 9px; border-radius: 999px; margin-left: 6px; }
-  .etiqueta-premium { background: var(--aqua); color: var(--tinta); }
-  .etiqueta-gratis { background: rgba(255,255,255,0.18); color: #fff; }
-  .capturas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .capturas img { width: 100%; height: auto; border-radius: 22px; border: 1px solid var(--hilo); }
-  @media (max-width: 700px) { .capturas { grid-template-columns: repeat(3, 70%); overflow-x: auto; scroll-snap-type: x mandatory; } .capturas img { scroll-snap-align: start; } }
-  .posicion { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 500 13px var(--f-dato); color: var(--niebla); }
-  .posicion b { color: var(--texto); font-weight: 700; }
-
-  /* iPhone con la app */
-  .telefono { position: relative; width: min(330px, 100%); aspect-ratio: 9 / 19.2; margin-inline: auto; border-radius: 52px;
-    background: #01060f; padding: 12px; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.14), 0 40px 120px -20px rgba(127,240,230,0.25), 0 30px 60px rgba(0,0,0,0.6);
-    transform: rotate(3deg); }
-  .pantalla { position: relative; width: 100%; height: 100%; border-radius: 41px; overflow: hidden; background: #bfe0f5; }
-  .pantalla svg.mapa { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .isla-dyn { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 34%; height: 26px; background: #000; border-radius: 20px; z-index: 3; }
-  .p-hud { position: absolute; top: 46px; left: 10px; right: 10px; display: grid; grid-template-columns: repeat(3, 1fr); background: #fff;
-    border: 1.5px solid rgba(0,0,0,0.12); border-radius: 18px; padding: 8px 2px; text-align: center; z-index: 2; box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
-  .p-hud div + div { border-left: 1.5px solid rgba(0,0,0,0.1); }
-  .p-hud .t { font: 700 8px var(--f-texto); letter-spacing: 0.12em; color: #3a4553; }
-  .p-hud .v { font: 700 22px var(--f-dato); color: #000; line-height: 1.15; }
-  .p-hud .v small { font-size: 9px; color: #0b5fb8; margin-left: 1px; }
-  .p-aviso { position: absolute; top: 116px; left: 10px; right: 10px; background: #fef3c7; color: #000; border: 1.5px solid #f59e0b; border-radius: 14px; padding: 8px 10px; font: 800 12px var(--f-texto); z-index: 2; display: flex; gap: 8px; align-items: center; }
-  .p-detener { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); background: #d90f0f; color: #fff; border-radius: 999px; padding: 10px 28px; font: 800 13px var(--f-texto); z-index: 2; }
-
-  /* Cinta de datos */
-  .cinta { border-block: 1px solid var(--hilo); overflow: hidden; background: rgba(255,255,255,0.015); }
-  .cinta .pista { display: flex; gap: 48px; width: max-content; padding-block: 16px; font: 500 14px var(--f-dato); color: var(--niebla); white-space: nowrap; }
-  .cinta .pista span b { color: var(--texto); }
-  .cinta .pista span i { font-style: normal; color: var(--ruta); margin-right: 8px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .cinta .pista { animation: cinta 46s linear infinite; }
-    @keyframes cinta { to { transform: translateX(-50%); } }
+  /* Teléfono con una captura real de la app */
+  .telefono {
+    position: relative; width: min(100%, 320px); margin: 0 auto; border-radius: 46px; padding: 10px;
+    background: linear-gradient(160deg, #24435c, #0b1a27); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10) inset, 0 40px 80px -30px rgba(0, 0, 0, 0.75), 0 0 120px -20px rgba(24, 159, 220, 0.35);
   }
+  .telefono img { width: 100%; aspect-ratio: 600 / 1305; object-fit: cover; border-radius: 37px; background: #0a2336; outline: 1px solid rgba(255, 255, 255, 0.06); outline-offset: -1px; }
+  .heroe .telefono { width: min(100%, 340px); transform: rotate(2deg); }
+  .globo {
+    position: absolute; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px;
+    background: rgba(10, 35, 54, 0.94); border: 1px solid var(--hilo); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+    font-size: 14px; font-weight: 700; line-height: 1.25; max-width: 220px;
+  }
+  .globo small { display: block; color: var(--niebla); font-weight: 500; font-size: 12px; }
+  .globo .punto { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+  .globo-1 { left: -54px; top: 18%; transform: rotate(-2deg); }
+  .globo-2 { right: -40px; bottom: 16%; transform: rotate(-2deg); }
 
-  /* ── Viaje: la ruta que baja por la página ── */
-  .viaje { position: relative; }
-  #espina { position: absolute; top: 0; left: max(16px, env(safe-area-inset-left, 0px)); width: 64px; height: 100%; pointer-events: none; }
-  .parada { position: relative; padding-left: 92px; }
-  .parada .ancho { padding-block: 96px 40px; display: flex; flex-direction: column; gap: 36px; }
-  .wpt { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 96px; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .wpt .anillo { width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--ruta); background: var(--noche); box-shadow: 0 0 0 6px rgba(255,138,42,0.15); }
-  .wpt .num { font: 700 11px var(--f-dato); color: var(--ruta); letter-spacing: 0.08em; }
-  .cabeza { display: flex; flex-direction: column; gap: 12px; max-width: 48em; }
-  .cabeza h2 { font-size: clamp(34px, 5vw, 60px); line-height: 1; font-weight: 800; }
-  .cabeza p { font-size: 18px; color: var(--niebla); max-width: 40em; }
+  /* ── Franjas y secciones ── */
+  section { scroll-margin-top: 72px; }
+  .seccion { padding: var(--hueco) 0; }
+  .seccion-clara { background: #0a2336; border-block: 1px solid rgba(255, 255, 255, 0.06); }
+  .rotulo { color: var(--aqua); font-weight: 700; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; }
+  .titulo { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.04; letter-spacing: -0.035em; margin: 12px 0 16px; }
+  .intro { color: var(--niebla); font-size: 19px; max-width: 56ch; }
+  .cabeza { max-width: 760px; margin-bottom: clamp(36px, 5vw, 56px); }
+  .centrado { text-align: center; margin-inline: auto; }
+  .centrado .intro { margin-inline: auto; }
 
-  /* Mosaico de demos */
-  .mosaico { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
-  .pieza { background: linear-gradient(180deg, var(--casco-2), var(--casco)); border: 1px solid var(--hilo); border-radius: 26px;
-    backdrop-filter: blur(10px); box-shadow: 0 18px 40px rgba(4, 50, 90, 0.18); padding: 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; }
-  .pieza h3 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-  .pieza p { color: var(--niebla); font-size: 15.5px; }
-  .a3 { grid-column: span 3; } .a2 { grid-column: span 2; } .a4 { grid-column: span 4; } .a6 { grid-column: span 6; }
+  /* Tres razones */
+  .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .tarjeta {
+    background: var(--casco); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: var(--r-tarjeta); padding: 26px;
+  }
+  .tarjeta h3 { font-size: 21px; letter-spacing: -0.02em; margin: 18px 0 8px; }
+  .tarjeta p { color: var(--niebla); font-size: 16px; }
+  .icono {
+    width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+    background: rgba(127, 240, 230, 0.10); border: 1px solid rgba(127, 240, 230, 0.30);
+  }
+  .etiqueta { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: var(--r-pildora); font: 700 11px/1.6 var(--f-texto); letter-spacing: 0.04em; vertical-align: 3px; }
+  .et-gratis { background: rgba(52, 211, 153, 0.15); color: var(--verde); }
+  .et-premium { background: rgba(251, 191, 36, 0.15); color: var(--amarillo); }
 
-  /* demo: pronóstico */
-  .horas { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 110px; }
-  .horas .barra-h { border-radius: 6px 6px 3px 3px; position: relative; }
-  .horas-eje { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; font: 500 10px var(--f-dato); color: var(--niebla); text-align: center; }
-  .ventana { display: inline-flex; align-items: center; gap: 8px; font: 700 13px var(--f-dato); color: var(--verde); background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.35); padding: 6px 12px; border-radius: 999px; align-self: flex-start; }
+  /* Pasos del viaje: texto y captura, alternados */
+  .paso { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 88px); align-items: center; }
+  .paso + .paso { margin-top: clamp(64px, 9vw, 112px); }
+  .paso:nth-child(even) .paso-foto { order: -1; }
+  .numero { display: inline-flex; align-items: center; gap: 10px; color: var(--aqua); font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .numero > span:first-child { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--aqua); color: var(--tinta); font-size: 14px; letter-spacing: 0; }
+  .paso h3 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.08; letter-spacing: -0.03em; margin: 14px 0 14px; }
+  .paso p { color: var(--niebla); font-size: 18px; }
+  .puntos { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
+  .puntos li { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--r-medio); background: var(--casco); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 16px; }
+  .puntos li svg { flex: none; margin-top: 3px; }
+  .puntos b { display: block; }
+  .puntos small { color: var(--niebla); font-size: 14px; }
+  .paso-foto .telefono { width: min(100%, 300px); }
 
-  /* demo: profundidad */
-  .perfil { position: relative; height: 120px; border-radius: 16px; overflow: hidden; background: rgba(59,130,246,0.12); }
-  .perfil svg { width: 100%; height: 100%; display: block; }
-  .leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; font: 600 13px var(--f-texto); color: var(--niebla); }
-  .leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  /* Más herramientas */
+  .rejilla { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .mini { background: var(--casco); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: var(--r-tarjeta); padding: 20px; }
+  .mini h3 { font-size: 17px; letter-spacing: -0.01em; margin: 14px 0 6px; }
+  .mini p { color: var(--niebla); font-size: 15px; line-height: 1.5; }
+  .mini .icono { width: 40px; height: 40px; border-radius: 12px; }
 
-  /* demo: velocímetro */
-  .velo { display: flex; align-items: center; gap: 16px; }
-  .velo .num { font: 700 64px/1 var(--f-dato); color: var(--rojo); letter-spacing: -0.04em; }
-  .velo .num small { font-size: 18px; color: var(--niebla); margin-left: 4px; }
-  .banner-rojo { background: rgba(255,90,95,0.14); border: 1px solid rgba(255,90,95,0.45); color: #ffd0d1; border-radius: 16px; padding: 10px 14px; font: 800 15px var(--f-texto); }
-
-  /* demo: regla y alarma */
-  .regla-demo { position: relative; height: 120px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px dashed var(--hilo); }
-  .regla-demo svg { width: 100%; height: 100%; display: block; }
-  .alarma { display: flex; align-items: center; gap: 14px; background: #4a0c0f; border-radius: 18px; padding: 14px; }
-  .alarma .ico { width: 46px; height: 46px; border-radius: 14px; background: var(--rojo); display: grid; place-items: center; flex: none; }
-  .alarma b { display: block; font: 800 17px var(--f-display); }
-  .alarma span { color: #ffc1c3; font-size: 14px; }
-  .lista-mini { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-  .lista-mini li { display: flex; gap: 10px; align-items: baseline; font-size: 15.5px; }
-  .lista-mini li .dato { color: var(--aqua); font-size: 13px; flex: none; width: 4.2em; }
-
-  /* Rojo a la derecha */
-  .rrr { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
-  .rrr svg { width: 120px; height: auto; }
+  /* Comunidad */
+  .banda-comunidad {
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; padding: clamp(28px, 5vw, 56px);
+    border-radius: 28px; background: linear-gradient(135deg, #0e3d5f, #0a2336 70%); border: 1px solid rgba(127, 240, 230, 0.18);
+  }
+  .banda-comunidad ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .banda-comunidad li { padding: 16px 18px; border-radius: var(--r-medio); background: rgba(6, 26, 43, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .banda-comunidad li b { display: block; }
+  .banda-comunidad li > span { color: var(--niebla); font-size: 15px; }
 
   /* Precios */
-  .precios { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; }
-  .precio-num { font: 800 clamp(44px, 6vw, 68px)/1 var(--f-display); letter-spacing: -0.04em; }
-  .precio-num small { font: 600 16px var(--f-texto); color: var(--niebla); letter-spacing: 0; margin-left: 6px; }
-  .pieza.premium { background: radial-gradient(120% 120% at 100% 0%, rgba(127,240,230,0.16), transparent 55%), linear-gradient(180deg, var(--casco-2), var(--casco)); border-color: rgba(127,240,230,0.45); }
-  .check { list-style: none; padding: 0; margin: 0; display: grid; gap: 9px; }
-  .check li { display: flex; gap: 10px; font-size: 15.5px; }
-  .check li::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: 50%; background: var(--aqua) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23030d1d' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M6 12l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat; }
-  .gratis .check li::before { background-color: rgba(255,255,255,0.12); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f7fc' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M6 12l4 4 8-9'/%3E%3C/svg%3E"); }
+  .precios { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 880px; margin: 0 auto; }
+  .plan { border-radius: 24px; padding: 30px; background: var(--casco); border: 1px solid rgba(255, 255, 255, 0.10); display: flex; flex-direction: column; }
+  .plan-premium { background: linear-gradient(180deg, rgba(127, 240, 230, 0.10), rgba(127, 240, 230, 0.02)); border-color: rgba(127, 240, 230, 0.40); }
+  .plan h3 { font-size: 22px; }
+  .precio { font: 800 44px/1 var(--f-display); letter-spacing: -0.03em; margin: 14px 0 4px; font-variant-numeric: tabular-nums; }
+  .precio small { font: 500 16px var(--f-texto); color: var(--niebla); letter-spacing: 0; }
+  .plan ul { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; }
+  .plan li { display: flex; gap: 10px; font-size: 15.5px; }
+  .plan li svg { flex: none; margin-top: 4px; }
+  .plan .oferta { margin: 14px 0 0; align-self: flex-start; }
+
+  /* Preguntas */
+  .preguntas { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+  .preguntas details { background: var(--casco); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: var(--r-medio); padding: 0 20px; transition: background-color 0.15s; }
+  .preguntas details[open] { background: var(--casco-2); }
+  .preguntas summary { cursor: pointer; font-weight: 700; padding: 18px 0; min-height: 44px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .preguntas summary::-webkit-details-marker { display: none; }
+  .preguntas summary::after { content: "+"; color: var(--aqua); font-size: 22px; line-height: 1; transition: transform 0.2s; }
+  .preguntas details[open] summary::after { transform: rotate(45deg); }
+  .preguntas p { color: var(--niebla); padding-bottom: 18px; }
 
   /* Final */
-  .final { position: relative; overflow: hidden; isolation: isolate;
-    background: radial-gradient(70% 60% at 85% 20%, rgba(127,240,230,0.25), transparent 70%), linear-gradient(180deg, #062036, #04121f); }
-  footer { background: #04121f; }
-  .final .ancho { padding-block: 120px; display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
-  .final h2 { font-size: clamp(48px, 9vw, 120px); line-height: 0.9; font-weight: 800; }
-  .final h2 .naranja { color: var(--ruta); }
-  footer .ancho { border-top: 1px solid var(--hilo); padding-block: 28px; display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; font-size: 14px; color: var(--niebla); }
+  .final { text-align: center; padding: var(--hueco) 0; background: radial-gradient(60% 80% at 50% 100%, rgba(24, 159, 220, 0.25), transparent 70%); }
+  .final .acciones { justify-content: center; margin-top: 28px; }
 
-  /* ── Demostración animada (como un video) ── */
-  .demo .ancho { padding-block: 96px 40px; display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 48px; align-items: center; }
-  .demo .texto { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-  .demo h2 { font-size: clamp(34px, 5vw, 60px); line-height: 1; font-weight: 800; }
-  .pasos { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; counter-reset: paso; }
-  .pasos button { width: 100%; text-align: left; display: flex; gap: 12px; align-items: baseline; background: none; border: 1px solid transparent; border-radius: 14px; padding: 9px 12px; color: var(--niebla); font: 600 16px var(--f-texto); cursor: pointer; }
-  .pasos button .n { font: 700 12px var(--f-dato); color: var(--niebla); flex: none; width: 1.6em; }
-  .pasos button[aria-current="step"] { background: rgba(255,255,255,0.08); border-color: var(--hilo); color: var(--texto); }
-  .pasos button[aria-current="step"] .n { color: var(--ruta); }
-  .controles { display: flex; align-items: center; gap: 14px; }
-  .play { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--ruta); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 30px rgba(255,138,42,0.35); }
-  .progreso { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.15); overflow: hidden; }
-  .progreso i { display: block; height: 100%; width: 0; background: var(--ruta); }
-  .tiempo { font: 600 13px var(--f-dato); color: var(--niebla); min-width: 4.5em; text-align: right; }
-  .marco-demo { position: relative; display: flex; justify-content: center; }
-  .marco-demo .telefono { transform: none; width: min(340px, 100%); }
-  .d-pantalla { background: #cfe5f4; }
-  .d-capa { position: absolute; left: 10px; right: 10px; transition: opacity 0.35s, transform 0.35s; z-index: 2; }
-  .d-hud { top: 46px; display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border: 1.5px solid rgba(0,0,0,0.12); border-radius: 18px; padding: 8px 2px; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
-  .d-hud div + div { border-left: 1.5px solid rgba(0,0,0,0.1); }
-  .d-hud .t { font: 700 8px var(--f-texto); letter-spacing: 0.12em; color: #3a4553; }
-  .d-hud .v { font: 700 22px var(--f-dato); color: #000; line-height: 1.15; }
-  .d-hud .v.rojo { color: #e11d48; }
-  .d-hud .v small { font-size: 9px; color: #0b5fb8; margin-left: 1px; }
-  .d-banner { top: 112px; border-radius: 14px; padding: 9px 12px; font: 800 13px var(--f-texto); background: #fef3c7; color: #000; border: 1.5px solid #f59e0b; }
-  .d-banner.rojo { background: #d90f0f; color: #fff; border-color: #d90f0f; }
-  .d-alerta { top: 0; left: 0; right: 0; padding: 58px 16px 16px; background: #d90f0f; color: #fff; border-radius: 0 0 26px 26px; }
-  .d-alerta b { display: block; font: 800 19px var(--f-display); }
-  .d-alerta span { font: 600 13px var(--f-texto); opacity: 0.9; }
-  .d-alerta .ok { margin-top: 12px; border: 2.5px solid #fff; border-radius: 999px; padding: 8px; text-align: center; font: 800 15px var(--f-texto); transition: background 0.2s; }
-  .d-alerta .ok.pulsado { background: rgba(255,255,255,0.3); }
-  .d-panel { bottom: 12px; background: #0b2240; color: #fff; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .d-panel .fila { display: flex; justify-content: space-between; font: 700 12px var(--f-dato); color: #bcd3ea; }
-  .d-boton { border-radius: 14px; padding: 9px; text-align: center; font: 800 13px var(--f-texto); transition: transform 0.2s, box-shadow 0.2s; }
-  .d-boton.segura { border: 1.5px solid #34d399; color: #34d399; background: rgba(52,211,153,0.12); }
-  .d-boton.iniciar { background: #7ff0e6; color: #04132a; }
-  .d-boton.pulsado { transform: scale(0.94); box-shadow: 0 0 0 6px rgba(255,255,255,0.25); }
-  .d-detener { bottom: 16px; left: 50%; right: auto; transform: translateX(-50%); background: #d90f0f; color: #fff; border-radius: 999px; padding: 9px 26px; font: 800 13px var(--f-texto); }
-  .d-toast { top: 46%; text-align: center; background: #fff; color: #04132a; border-radius: 20px; padding: 16px; font: 800 17px var(--f-display); box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
-  .subtitulo { position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%); width: max-content; max-width: 92%; background: rgba(0,0,0,0.75); color: #fff; border-radius: 12px; padding: 8px 14px; font: 700 14px var(--f-texto); text-align: center; z-index: 4; }
-  .oculto { opacity: 0; pointer-events: none; }
-  .nota-video { font-size: 14px; color: var(--niebla); }
-  @media (max-width: 900px) {
-    .demo .ancho { grid-template-columns: 1fr; padding-block: 64px 32px; }
-    .heroe .ancho { grid-template-columns: 1fr; padding-block: 120px 64px; }
-    .telefono { width: min(290px, 80%); }
-    .mosaico { grid-template-columns: 1fr 1fr; }
-    .a2, .a3, .a4, .a6 { grid-column: span 2; }
+  /* Pie */
+  .pie { border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 28px 0 calc(28px + env(safe-area-inset-bottom, 0px)); color: var(--niebla); font-size: 14px; }
+  .pie .ancho { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  .pie nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .pie a { color: var(--niebla); display: inline-flex; align-items: center; min-height: 44px; }
+  .pie a:hover { color: var(--texto); }
+  .aviso { flex-basis: 100%; font-size: 13px; opacity: 0.85; }
+
+  /* ── Tableta y teléfono ── */
+  @media (max-width: 980px) {
+    .nav-enlaces { display: none; }
+    .rejilla { grid-template-columns: repeat(2, 1fr); }
+    .globo-1 { left: -12px; } .globo-2 { right: -8px; }
+  }
+  @media (max-width: 820px) {
+    .heroe .ancho, .paso, .banda-comunidad { grid-template-columns: 1fr; }
+    .heroe .telefono { width: min(78%, 300px); transform: none; }
+    .paso:nth-child(even) .paso-foto { order: 0; }
+    .paso-foto .telefono { width: min(74%, 280px); }
+    .tres { grid-template-columns: 1fr; }
     .precios { grid-template-columns: 1fr; }
   }
   @media (max-width: 560px) {
-    .parada { padding-left: 52px; }
-    #espina, .wpt { width: 36px; }
-    .wpt .anillo { width: 22px; height: 22px; border-width: 3px; }
-    .wpt .num { font-size: 9px; }
-    .pildora { display: none; }
-    /* En el teléfono, el de la Comunidad sí se queda (pequeño): es el acceso rápido */
-    .pildora.ir-comunidad { display: inline-block; padding: 7px 12px; font-size: 13px; }
-    .rrr { grid-template-columns: 1fr; }
+    .boton-descargar-cabecera { display: none; }
+    .rejilla { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mini { padding: 16px; }
+    .acciones .boton { width: 100%; }
+    .globo { font-size: 12.5px; padding: 9px 11px; max-width: 180px; }
+    .globo .punto { width: 28px; height: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
   }
 </style>
-
 </head>
 <body>
-<header class="barra banda">
+<a class="salta" href="#principal"><span lang="es">Saltar al contenido</span><span lang="en">Skip to content</span></a>
+
+<!-- Iconos que se repiten -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="rgba(127,240,230,.16)"/><path d="M6 10.4l2.6 2.6L14 7.6" fill="none" stroke="#7ff0e6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.37 12.8c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3-.79-1.55.02-2.97.9-3.77 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 6.03c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.79 1.02.08 2.05-.52 2.68-1.27z"/></symbol>
+</svg>
+
+<header class="cabecera">
   <div class="ancho">
-    <div class="marca">
-      <span class="logo-caja" aria-hidden="true">
-        <svg width="30" height="30" viewBox="100 115 824 824"><g transform="translate(0 -112)"><defs><clipPath id="lgOla"><rect width="1024" height="728"/></clipPath></defs><g clip-path="url(#lgOla)"><g fill="#7ff0e6" transform="translate(512 560) scale(1.22) translate(-532 -600)"><path d="M296 614 L828 500 Q862 494 850 526 L796 660 Q782 690 748 694 L226 734 Q186 738 202 700 Q232 640 296 614 Z"/><path d="M332 578 L358 512 Q366 496 386 494 L540 478 Q574 476 600 484 L742 492 Z"/><path d="M226 470 Q214 452 236 448 L300 446 Q320 448 330 462 L350 486 L314 540 Z"/><circle cx="438" cy="646" r="24" fill="#0a2336"/><circle cx="516" cy="630" r="24" fill="#0a2336"/><circle cx="594" cy="614" r="24" fill="#0a2336"/></g></g><g fill="none" stroke-linecap="round"><path d="M150 752 C 210 708 270 708 330 752 S 450 796 510 752 S 630 708 690 752 S 810 796 874 752" stroke="#0a2336" stroke-width="76"/><path d="M150 752 C 210 708 270 708 330 752 S 450 796 510 752 S 630 708 690 752 S 810 796 874 752" stroke="#7ff0e6" stroke-width="40"/><path d="M150 842 C 210 798 270 798 330 842 S 450 886 510 842 S 630 798 690 842 S 810 886 874 842" stroke="#4fb8b3" stroke-width="40"/></g></g></svg>
+    <a class="marca" href="#arriba" aria-label="NautikNav">
+      <span class="logo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="100 115 824 824"><g transform="translate(0 -112)"><defs><clipPath id="lgOla"><rect width="1024" height="728"/></clipPath></defs><g clip-path="url(#lgOla)"><g fill="#7ff0e6" transform="translate(512 560) scale(1.22) translate(-532 -600)"><path d="M296 614 L828 500 Q862 494 850 526 L796 660 Q782 690 748 694 L226 734 Q186 738 202 700 Q232 640 296 614 Z"/><path d="M332 578 L358 512 Q366 496 386 494 L540 478 Q574 476 600 484 L742 492 Z"/><path d="M226 470 Q214 452 236 448 L300 446 Q320 448 330 462 L350 486 L314 540 Z"/><circle cx="438" cy="646" r="24" fill="#0a2336"/><circle cx="516" cy="630" r="24" fill="#0a2336"/><circle cx="594" cy="614" r="24" fill="#0a2336"/></g></g><g fill="none" stroke-linecap="round"><path d="M150 752 C 210 708 270 708 330 752 S 450 796 510 752 S 630 708 690 752 S 810 796 874 752" stroke="#0a2336" stroke-width="76"/><path d="M150 752 C 210 708 270 708 330 752 S 450 796 510 752 S 630 708 690 752 S 810 796 874 752" stroke="#7ff0e6" stroke-width="40"/><path d="M150 842 C 210 798 270 798 330 842 S 450 886 510 842 S 630 798 690 842 S 810 886 874 842" stroke="#4fb8b3" stroke-width="40"/></g></g></svg>
       </span>
-      <span>Nautik<span style="color: var(--aqua)">Nav</span></span>
+      <span>Nautik<b>Nav</b></span>
+    </a>
+    <nav class="nav-enlaces" aria-label="Secciones">
+      <a href="#como"><span lang="es">Cómo funciona</span><span lang="en">How it works</span></a>
+      <a href="#comunidad"><span lang="es">Comunidad</span><span lang="en">Community</span></a>
+      <a href="#precios"><span lang="es">Precios</span><span lang="en">Pricing</span></a>
+      <a href="#preguntas"><span lang="es">Preguntas</span><span lang="en">FAQ</span></a>
+    </nav>
+    <div class="idiomas" role="group" aria-label="Idioma / Language">
+      <button type="button" id="btn-es" aria-pressed="true">ES</button>
+      <button type="button" id="btn-en" aria-pressed="false">EN</button>
     </div>
-    <div class="der">
-      <div class="idiomas" role="group" aria-label="Idioma / Language">
-        <button type="button" id="btn-es" aria-pressed="true">ES</button>
-        <button type="button" id="btn-en" aria-pressed="false">EN</button>
-      </div>
-      <a class="pildora ir-comunidad" href="comunidad.html" style="background: transparent; color: #fff; border: 1px solid var(--hilo)"><span lang="es">Comunidad</span><span lang="en">Community</span></a>
-      <a class="pildora" href="https://apps.apple.com/app/id6828317316" target="_blank" rel="noopener"><span lang="es">Descargar</span><span lang="en">Download</span></a>
-    </div>
+    <a class="boton boton-principal boton-chico boton-descargar-cabecera" href="https://apps.apple.com/app/id6828317316" target="_blank" rel="noopener"><span lang="es">Descargar</span><span lang="en">Download</span></a>
   </div>
 </header>
 
-<!-- Forma de una ola (se reutiliza en todas las olas de la página) -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs><path id="ola" d="M-160 44c30 0 58-18 88-18s58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z"/></defs>
-</svg>
-
-<section class="heroe">
-  <canvas id="carta-viva" aria-hidden="true"></canvas>
-  <div class="brillos" aria-hidden="true"></div>
-  <div class="banda">
-  <div class="ancho">
-    <div class="texto">
-      <span class="rotulo"><span lang="es">Para barcos de recreo · Florida</span><span lang="en">For recreational boats · Florida</span></span>
-      <h1>
-        <span lang="es">Navega <span class="hueco">sin miedo</span> a <span class="naranja">encallar.</span></span>
-        <span lang="en">Boat <span class="hueco">without fear</span> of <span class="naranja">running aground.</span></span>
-      </h1>
-      <p class="bajada">
-        <span lang="es">Tu capitán de bolsillo para salir en lancha por Florida.</span>
-        <span lang="en">Your pocket captain for boating in Florida.</span>
-      </p>
-      <ul class="puntos-heroe">
-        <li><span lang="es">Ruta segura según el calado de tu barco</span><span lang="en">A safe route for your boat’s draft</span></li>
-        <li><span lang="es">Alarma con voz antes de un bajo o una roca</span><span lang="en">A voice alarm before a shoal or a rock</span></li>
-        <li><span lang="es">Te guía con voz, como un GPS de carro</span><span lang="en">Voice guidance, like a car GPS</span></li>
-      </ul>
-      <div class="acciones">
-        <a class="boton claro" href="https://apps.apple.com/app/id6828317316" target="_blank" rel="noopener">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.2zM13.9 5.2c.7-.8 1.1-2 1-3.2-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.2-.6 2.9-1.4z"/></svg>
-          <span><small lang="es">iPhone · gratis para empezar</small><small lang="en">iPhone · free to start</small><span lang="es">Descargar en la App Store</span><span lang="en">Download on the App Store</span></span>
-        </a>
-        <a class="boton hilo" href="#demo"><span><small lang="es">Mira cómo funciona</small><small lang="en">See how it works</small><span lang="es">▶ Ver la demostración</span><span lang="en">▶ Watch the demo</span></span></a>
-      </div>
-      <p class="precio-corto"><span lang="es">🎁 Todo gratis hasta el 31 de enero · sin tarjeta</span><span lang="en">🎁 Everything free through January 31 · no card</span></p>
-    </div>
-
-    <div class="telefono" aria-label="NautikNav navegando por el canal de Black Point" role="img">
-      <div class="pantalla">
-        <div class="isla-dyn"></div>
-        <svg class="mapa" viewBox="0 0 300 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <rect width="300" height="640" fill="#bfe0f5"/>
-          <path d="M0 0 H120 C100 90 135 170 95 250 C70 300 95 380 60 440 L0 520 Z" fill="#f1ede2"/>
-          <path d="M80 250 C120 260 135 300 105 330 C85 350 70 320 76 295 Z" fill="rgba(255,90,95,0.28)"/>
-          <path d="M190 380 C230 370 255 400 238 430 C220 455 180 430 190 380 Z" fill="rgba(255,90,95,0.28)"/>
-          <path d="M175 170 C215 160 240 190 222 215 C205 235 170 220 175 170 Z" fill="rgba(251,191,36,0.2)"/>
-          <g font-family="JetBrains Mono, monospace" font-size="11" fill="#2f5d86">
-            <text x="200" y="300">9</text><text x="140" y="390">7</text><text x="245" y="270">12</text><text x="210" y="520">11</text>
-            <text x="98" y="300" fill="#ff8080">2</text><text x="215" y="412" fill="#ff8080">3</text>
-          </g>
-          <g><rect x="128" y="150" width="8" height="8" fill="#22c55e"/><polygon points="160,148 165,157 155,157" fill="#ff5a5f"/>
-             <rect x="140" y="215" width="8" height="8" fill="#22c55e"/><polygon points="172,213 177,222 167,222" fill="#ff5a5f"/></g>
-          <circle cx="160" cy="360" r="46" fill="none" stroke="rgba(11,95,184,0.35)" stroke-width="1.2"/>
-          <circle cx="160" cy="360" r="92" fill="none" stroke="rgba(11,95,184,0.2)" stroke-width="1.2"/>
-          <path d="M110 120 C135 160 150 220 158 270 C165 320 150 345 160 360" fill="none" stroke="rgba(150,150,150,0.6)" stroke-width="4" stroke-linecap="round"/>
-          <path d="M160 360 C170 400 160 440 190 480 C210 510 220 560 235 640" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
-          <path d="M160 360 C170 400 160 440 190 480 C210 510 220 560 235 640" fill="none" stroke="#ff8a2a" stroke-width="8" stroke-linecap="round"/>
-          <circle cx="190" cy="480" r="11" fill="rgba(255,255,255,0.9)" stroke="#00b86b" stroke-width="4"/>
-          <circle cx="160" cy="360" r="17" fill="#fff" stroke="#0b5fb8" stroke-width="3"/>
-          <path d="M160 349 L167 368 L160 364 L153 368 Z" fill="#0b5fb8"/>
-        </svg>
-        <div class="p-hud">
-          <div><div class="t">KN</div><div class="v">3.4</div></div>
-          <div><div class="t">RUMBO</div><div class="v">158°<small>SSE</small></div></div>
-          <div><div class="t">MN</div><div class="v">9.0</div></div>
+<main id="principal">
+  <!-- ── Héroe ── -->
+  <section class="heroe" id="arriba">
+    <div class="ancho">
+      <div>
+        <span class="chip"><span lang="es">Para barcos de recreo · Florida</span><span lang="en">For recreational boats · Florida</span></span>
+        <h1>
+          <span lang="es">Navega sin miedo <em>a encallar.</em></span>
+          <span lang="en">Boat without fear <em>of running aground.</em></span>
+        </h1>
+        <p class="bajada">
+          <span lang="es">Tu capitán de bolsillo para salir en lancha por Florida: te dice por dónde ir y te avisa antes del bajo.</span>
+          <span lang="en">Your pocket captain for boating in Florida: it shows you the way and warns you before the shoal.</span>
+        </p>
+        <ul class="lista-check">
+          <li><svg width="20" height="20"><use href="#i-check"/></svg><span><span lang="es">Ruta segura según el calado de tu barco</span><span lang="en">A safe route for your boat’s draft</span></span></li>
+          <li><svg width="20" height="20"><use href="#i-check"/></svg><span><span lang="es">Alarma con voz antes de un bajo o una roca</span><span lang="en">A voice alarm before a shoal or a rock</span></span></li>
+          <li><svg width="20" height="20"><use href="#i-check"/></svg><span><span lang="es">Te guía con voz, como un GPS de carro</span><span lang="en">Voice guidance, like a car GPS</span></span></li>
+        </ul>
+        <div class="acciones">
+          <a class="boton boton-principal" href="https://apps.apple.com/app/id6828317316" target="_blank" rel="noopener">
+            <svg class="apple" aria-hidden="true"><use href="#i-apple"/></svg>
+            <span lang="es">Descargar en la App Store</span><span lang="en">Download on the App Store</span>
+          </a>
+          <a class="boton boton-borde" href="#como"><span lang="es">Cómo funciona</span><span lang="en">How it works</span></a>
         </div>
-        <div class="p-aviso">◔ <span lang="es">Máximo 3 kn en esta zona</span><span lang="en">Max 3 kn in this zone</span></div>
-        <div class="p-detener"><span lang="es">■ Detener</span><span lang="en">■ Stop</span></div>
+        <p class="nota"><span lang="es">iPhone · gratis para empezar · en español e inglés</span><span lang="en">iPhone · free to start · in English and Spanish</span></p>
+        <p class="oferta" data-oferta>🎁 <span lang="es">Todo gratis hasta el 31 de enero · sin tarjeta</span><span lang="en">Everything free through January 31 · no card</span></p>
       </div>
-    </div>
-  </div>
-  </div>
-  <!-- Olas ligeras (SVG + CSS): antes eran lanchas en 3D que ponían lenta la página -->
-  <svg class="olas ola-sep" viewBox="0 24 150 28" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-    <defs><path id="ola-a" d="M-160 44c30 0 58-18 88-18s58 18 88 18 58-18 88-18 58 18 88 18v44h-352z"/></defs>
-    <use href="#ola-a" x="48" y="0" fill="rgba(255,255,255,0.55)"/>
-    <use href="#ola-a" x="48" y="3" fill="rgba(255,255,255,0.35)"/>
-    <use href="#ola-a" x="48" y="5" fill="rgba(255,255,255,0.18)"/>
-    <use href="#ola-a" x="48" y="7" fill="rgba(24,159,220,0.92)"/>
-  </svg>
-</section>
-
-
-<!-- Lo que ganas -->
-<section class="banda" id="valor">
-  <div class="ancho" style="padding-block: 72px 24px; display: flex; flex-direction: column; gap: 32px">
-    <div class="cabeza">
-      <span class="rotulo"><span lang="es">Lo que ganas</span><span lang="en">What you get</span></span>
-      <h2><span lang="es">Más confianza en cada salida.</span><span lang="en">More confidence on every trip.</span></h2>
-    </div>
-    <div class="mosaico">
-      <article class="pieza a3"><h3><span lang="es">🧭 Ruta que evita peligros</span><span lang="en">🧭 Routes around hazards</span> <span class="etiqueta-premium">Premium</span></h3><p><span lang="es">Esquiva bajos, rocas y naufragios según el calado de tu lancha.</span><span lang="en">Avoids shoals, rocks and wrecks based on your boat’s draft.</span></p></article>
-      <article class="pieza a3"><h3><span lang="es">🌊 Alarma de bajos</span><span lang="en">🌊 Shoal alarm</span> <span class="etiqueta-premium">Premium</span></h3><p><span lang="es">Carta de NOAA más la marea de ahora: te avisa con voz antes de llegar al bajo.</span><span lang="en">NOAA chart plus the current tide: a voice warning before you reach the shoal.</span></p></article>
-      <article class="pieza a3"><h3><span lang="es">⛈️ Avisos oficiales del tiempo</span><span lang="en">⛈️ Official weather alerts</span> <span class="etiqueta-gratis"><span lang="es">Gratis</span><span lang="en">Free</span></span></h3><p><span lang="es">Radar de lluvia y avisos de tormenta para saber si hoy es buen día.</span><span lang="en">Rain radar and storm warnings so you know if today is a good day.</span></p></article>
-      <article class="pieza a3"><h3><span lang="es">👨‍👩‍👦 Tu familia tranquila</span><span lang="en">👨‍👩‍👦 Peace of mind at home</span> <span class="etiqueta-gratis"><span lang="es">Gratis</span><span lang="en">Free</span></span></h3><p><span lang="es">Te ven en vivo y reciben un aviso si no vuelves a tiempo.</span><span lang="en">They see you live and get an alert if you’re not back on time.</span></p></article>
-    </div>
-    <div class="capturas">
-      <img lang="es" src="captura-es-1.jpg" alt="Ruta segura en el mapa de NautikNav" loading="lazy" width="540" height="1174">
-      <img lang="es" src="captura-es-2.jpg" alt="Alarma de bajos de NautikNav" loading="lazy" width="540" height="1174">
-      <img lang="es" src="captura-es-3.jpg" alt="Canal marcado boya a boya en NautikNav" loading="lazy" width="540" height="1174">
-      <img lang="en" src="captura-en-1.jpg" alt="Safe route on the NautikNav map" loading="lazy" width="540" height="1174">
-      <img lang="en" src="captura-en-2.jpg" alt="NautikNav shoal alarm" loading="lazy" width="540" height="1174">
-      <img lang="en" src="captura-en-3.jpg" alt="Channel marked buoy by buoy in NautikNav" loading="lazy" width="540" height="1174">
-    </div>
-  </div>
-</section>
-
-<!-- Acceso rápido a la Comunidad (su sección completa sigue más abajo) -->
-<section class="banda" id="ir-comunidad">
-  <div class="ancho" style="padding-block: 8px 40px">
-    <div class="tarjeta-comunidad">
-      <div style="flex: 1; min-width: 220px">
-        <span class="rotulo"><span lang="es">Comunidad</span><span lang="en">Community</span></span>
-        <h2 style="font-size: clamp(24px, 4vw, 32px); margin: 8px 0 6px"><span lang="es">Mira qué está pasando hoy en el agua.</span><span lang="en">See what’s happening on the water today.</span></h2>
-        <p class="niebla" style="margin: 0"><span lang="es">Rampas llenas, peligros, lugares de pesca y barcos navegando en vivo, contados por otros navegantes. Sin instalar nada.</span><span lang="en">Full ramps, hazards, fishing spots and boats sailing live, from other boaters. Nothing to install.</span></p>
-      </div>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap">
-        <a class="pildora" style="display: inline-block; font-size: 16px; padding: 13px 22px" href="comunidad.html"><span lang="es">Abrir la comunidad</span><span lang="en">Open the community</span></a>
-        <a class="pildora" style="display: inline-block; font-size: 16px; padding: 13px 22px; background: transparent; color: #fff; border: 1px solid var(--hilo)" href="comunidad.html#envivo"><span lang="es">● Mapa en vivo</span><span lang="en">● Live map</span></a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="demo banda" id="demo">
-  <div class="ancho">
-    <div class="texto">
-      <span class="rotulo"><span lang="es">Mira cómo se usa</span><span lang="en">See how it works</span></span>
-      <h2><span lang="es">De la marina al sandbar en 6 toques.</span><span lang="en">From the marina to the sandbar in 6 taps.</span></h2>
-      <ol class="pasos" id="pasos"></ol>
-      <div class="controles">
-        <button class="play" id="play" type="button" aria-label="Reproducir / pausar">
-          <svg id="ico-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="ico-pausa" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-        </button>
-        <div class="progreso" aria-hidden="true"><i id="barra-progreso"></i></div>
-        <span class="tiempo dato" id="tiempo">0:00 / 0:28</span>
-      </div>
-      <p class="nota-video"><span lang="es">Demostración animada de la app. Pronto, también el video grabado en el agua.</span><span lang="en">Animated demo of the app. A video recorded on the water is coming soon.</span></p>
-    </div>
-
-    <div class="marco-demo">
-      <div class="telefono" role="img" aria-label="Demostración de NautikNav: marcar destino, calcular ruta segura y navegar">
-        <div class="pantalla d-pantalla">
-          <div class="isla-dyn"></div>
-          <svg class="mapa" viewBox="0 0 300 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <rect width="300" height="640" fill="#bfe0f5"/>
-            <path d="M0 0 H150 C125 70 150 140 110 210 C85 250 105 310 70 370 L0 450 Z" fill="#f1ede2"/>
-            <path d="M300 640 C270 560 300 500 255 440 C230 405 260 360 300 330 Z" fill="#f1ede2"/>
-            <path d="M95 220 C140 230 150 270 120 300 C100 320 82 290 88 262 Z" fill="rgba(239,68,68,0.3)"/>
-            <path d="M205 300 C245 295 262 330 245 355 C225 375 195 345 205 300 Z" fill="rgba(239,68,68,0.3)"/>
-            <path d="M170 410 C205 405 230 430 215 455 C200 470 170 455 170 410 Z" fill="rgba(250,204,21,0.35)"/>
-            <path d="M150 120 C175 120 180 140 175 160" fill="none" stroke="#c026d3" stroke-width="2" stroke-dasharray="6 4"/>
-            <g font-family="JetBrains Mono, monospace" font-size="11" fill="#2f5d86">
-              <text x="200" y="250">9</text><text x="150" y="360">7</text><text x="240" y="230">12</text><text x="120" y="480">11</text>
-              <text x="105" y="270" fill="#c81e1e">2</text><text x="225" y="330" fill="#c81e1e">3</text><text x="60" y="560">14</text>
-            </g>
-            <g><rect x="140" y="140" width="8" height="8" fill="#16a34a"/><polygon points="172,138 177,147 167,147" fill="#dc2626"/>
-               <rect x="150" y="190" width="8" height="8" fill="#16a34a"/><polygon points="182,188 187,197 177,197" fill="#dc2626"/></g>
-            <path id="d-ruta-borde" d="M160 110 C165 160 170 210 160 250 C150 300 175 330 175 380 C175 430 120 450 120 500 C120 540 150 560 160 590" fill="none" stroke="rgba(110,50,10,0.55)" stroke-width="12" stroke-linecap="round"/>
-            <path id="d-ruta" d="M160 110 C165 160 170 210 160 250 C150 300 175 330 175 380 C175 430 120 450 120 500 C120 540 150 560 160 590" fill="none" stroke="#f28c28" stroke-width="7" stroke-linecap="round"/>
-            <g id="d-destino"><circle cx="160" cy="590" r="14" fill="#0b5fb8" stroke="#fff" stroke-width="3"/><text x="160" y="595" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="13" fill="#fff">1</text></g>
-            <circle id="d-toque" cx="160" cy="590" r="10" fill="rgba(11,95,184,0.35)"/>
-            <g id="d-barco"><circle r="16" fill="#fff" stroke="#0b5fb8" stroke-width="3"/><path d="M0 -10 L7 8 L0 4 L-7 8 Z" fill="#0b5fb8"/></g>
-            <g id="d-dedo"><circle r="15" fill="rgba(255,255,255,0.85)" stroke="rgba(0,0,0,0.25)" stroke-width="2"/></g>
-          </svg>
-          <div class="d-capa d-hud" id="d-hud">
-            <div><div class="t"><span lang="es">VELOCIDAD</span><span lang="en">SPEED</span></div><div class="v" id="d-vel">0.0<small>kn</small></div></div>
-            <div><div class="t"><span lang="es">RUMBO</span><span lang="en">COURSE</span></div><div class="v" id="d-rumbo">172°<small>S</small></div></div>
-            <div><div class="t"><span lang="es">DESTINO</span><span lang="en">TO GO</span></div><div class="v" id="d-mn">9.0<small>MN</small></div></div>
-          </div>
-          <div class="d-capa d-banner" id="d-banner"><span lang="es" id="d-banner-es">Máximo 3 kn en esta zona</span><span lang="en" id="d-banner-en">Max 3 kn in this zone</span></div>
-          <div class="d-capa d-alerta" id="d-alerta"><b><span lang="es">Agua poco profunda</span><span lang="en">Shallow water</span></b><span lang="es">2 ft · tu calado 3 ft · en 40 segundos</span><span lang="en">2 ft · your draft 3 ft · in 40 seconds</span><div class="ok" id="d-ok"><span lang="es">Entendido</span><span lang="en">Got it</span></div></div>
-          <div class="d-capa d-panel" id="d-panel">
-            <div class="fila"><span>9.0 MN</span><span>27 min</span><span lang="es">20 nudos</span><span lang="en">20 knots</span></div>
-            <div class="d-boton segura" id="d-segura"><span lang="es">✓ Ruta segura</span><span lang="en">✓ Safe route</span></div>
-            <div class="d-boton iniciar" id="d-iniciar"><span lang="es">▲ Iniciar navegación</span><span lang="en">▲ Start navigation</span></div>
-          </div>
-          <div class="d-capa d-detener" id="d-detener"><span lang="es">■ Detener</span><span lang="en">■ Stop</span></div>
-          <div class="d-capa d-toast" id="d-toast"><span lang="es">⚓ Has llegado</span><span lang="en">⚓ You have arrived</span></div>
+      <div style="position: relative">
+        <div class="telefono">
+          <img src="img/ruta.webp" width="600" height="1305" fetchpriority="high"
+               alt="Captura de NautikNav: ruta segura trazada en la carta, con distancia, tiempo y botón para iniciar la navegación">
+        </div>
+        <div class="globo globo-1" aria-hidden="true">
+          <span class="punto" style="background: rgba(52,211,153,.16)"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M5 10.5l3 3L15 6.5" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span><span lang="es">Ruta segura</span><span lang="en">Safe route</span><small><span lang="es">Esquiva bajos y rocas</span><span lang="en">Avoids shoals and rocks</span></small></span>
+        </div>
+        <div class="globo globo-2" aria-hidden="true">
+          <span class="punto" style="background: rgba(255,90,95,.18)"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 3l8 14H2z" fill="none" stroke="#ff5a5f" stroke-width="2" stroke-linejoin="round"/><path d="M10 8v4M10 14.5v.5" stroke="#ff5a5f" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span><span lang="es">Agua poco profunda</span><span lang="en">Shallow water</span><small><span lang="es">Te avisa con voz antes</span><span lang="en">Spoken warning ahead</span></small></span>
         </div>
       </div>
-      <div class="subtitulo" id="subtitulo"></div>
     </div>
-  </div>
-</section>
-<main class="viaje" id="viaje">
-  <svg id="espina" aria-hidden="true" preserveAspectRatio="none"></svg>
+  </section>
 
-  <!-- 1. Antes de salir -->
-  <section class="parada banda">
-    <div class="wpt"><span class="anillo"></span><span class="num"><span lang="es">PASO 1</span><span lang="en">STEP 1</span></span></div>
+  <!-- ── Tres razones ── -->
+  <section class="seccion">
     <div class="ancho">
       <div class="cabeza">
-        <span class="rotulo"><span lang="es">Antes de salir</span><span lang="en">Before you go</span></span>
-        <h2><span lang="es">¿Hoy es buen día? Te lo dice en colores.</span><span lang="en">Is today a good day? It tells you in colors.</span></h2>
-        <p><span lang="es">Pronóstico de 5 días, hora por hora, pensado para TU barco: no es lo mismo una moto de agua que un velero.</span><span lang="en">A 5-day, hour-by-hour forecast made for YOUR boat: a jet ski is not a sailboat.</span></p>
+        <span class="rotulo"><span lang="es">Lo que ganas</span><span lang="en">What you get</span></span>
+        <h2 class="titulo"><span lang="es">Más confianza en cada salida.</span><span lang="en">More confidence on every trip.</span></h2>
+        <p class="intro"><span lang="es">Hecho para quien sale los fines de semana: sin menús complicados y con números grandes que se leen al sol.</span><span lang="en">Made for weekend boaters: no complicated menus, and big numbers you can read in the sun.</span></p>
       </div>
-      <div class="mosaico">
-        <article class="pieza a4">
-          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap">
-            <h3><span lang="es">Viento y olas por horas</span><span lang="en">Wind and waves by the hour</span></h3>
-            <span class="dato niebla" style="font-size:13px">kn · <span lang="es">ráfagas</span><span lang="en">gusts</span></span>
-          </div>
-          <div class="horas" id="horas" aria-hidden="true"></div>
-          <div class="horas-eje dato" aria-hidden="true"><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
-          <span class="ventana">✓ <span lang="es">Mejor hora para salir: 7 – 11 am</span><span lang="en">Best time to go: 7 – 11 am</span></span>
+      <div class="tres">
+        <article class="tarjeta">
+          <div class="icono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8 16.5c3-1 2-5 5-6.5s3-1.5 3.5-2"/></svg></div>
+          <h3><span lang="es">Ruta que evita peligros</span><span lang="en">Routes around hazards</span><span class="etiqueta et-premium">Premium</span></h3>
+          <p><span lang="es">Marca a dónde vas y la ruta esquiva bajos, rocas y naufragios según el calado de tu lancha.</span><span lang="en">Mark where you’re going and the route avoids shoals, rocks and wrecks based on your boat’s draft.</span></p>
         </article>
-        <article class="pieza a2">
-          <h3><span lang="es">Mareas</span><span lang="en">Tides</span></h3>
-          <div class="dato" style="font-size:44px; font-weight:700; line-height:1">+1.2<span style="font-size:18px" class="niebla"> ft</span></div>
-          <p><span lang="es">Subiendo. Pleamar a las 2:41 pm. La ruta ya cuenta con la marea más baja del viaje.</span><span lang="en">Rising. High tide at 2:41 pm. The route already uses the lowest tide of your trip.</span></p>
+        <article class="tarjeta">
+          <div class="icono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg></div>
+          <h3><span lang="es">Alarma de bajos</span><span lang="en">Shoal alarm</span><span class="etiqueta et-premium">Premium</span></h3>
+          <p><span lang="es">Carta de NOAA más la marea de ahora: mira 2 minutos por delante y te avisa con sonido, vibración y voz.</span><span lang="en">NOAA chart plus the current tide: it looks 2 minutes ahead and warns you with sound, vibration and voice.</span></p>
+        </article>
+        <article class="tarjeta">
+          <div class="icono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a7 7 0 0114 0c0 5.6-7 10-7 10z"/><circle cx="12" cy="11" r="2.5"/></svg></div>
+          <h3><span lang="es">Tu familia tranquila</span><span lang="en">Peace of mind at home</span><span class="etiqueta et-gratis"><span lang="es">Gratis</span><span lang="en">Free</span></span></h3>
+          <p><span lang="es">Te ven en vivo en un mapa, sin instalar nada, y reciben un aviso si no vuelves a tiempo.</span><span lang="en">They see you live on a map, nothing to install, and get an alert if you’re not back on time.</span></p>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- 2. La salida -->
-  <section class="parada banda">
-    <div class="wpt"><span class="anillo"></span><span class="num"><span lang="es">PASO 2</span><span lang="en">STEP 2</span></span></div>
+  <!-- ── Cómo funciona: el día en el agua, en 4 pasos ── -->
+  <section class="seccion seccion-clara" id="como">
     <div class="ancho">
-      <div class="cabeza">
-        <span class="rotulo"><span lang="es">La salida</span><span lang="en">Leaving the dock</span></span>
-        <h2><span lang="es">Una ruta que esquiva lo que no ves.</span><span lang="en">A route around what you can’t see.</span></h2>
-        <p><span lang="es">Marca a dónde vas. En menos de un segundo, NautikNav calcula el camino con las cartas oficiales de NOAA: evita tierra, bajos, rocas y naufragios, pasa lejos de los peligros y te saca de la marina por el centro del canal, de baliza en baliza.</span><span lang="en">Mark where you are going. In under a second, NautikNav plans the way with official NOAA charts: around land, shoals, rocks and wrecks, clear of hazards, and out of the marina down the middle of the channel, marker by marker.</span></p>
+      <div class="cabeza centrado">
+        <span class="rotulo"><span lang="es">Cómo funciona</span><span lang="en">How it works</span></span>
+        <h2 class="titulo"><span lang="es">De la marina al sandbar, y de vuelta.</span><span lang="en">From the marina to the sandbar, and back.</span></h2>
+        <p class="intro"><span lang="es">Un día en el agua contado en cuatro pasos, con pantallas reales de la app.</span><span lang="en">A day on the water in four steps, with real screens from the app.</span></p>
       </div>
-      <div class="mosaico">
-        <article class="pieza a3">
-          <h3><span lang="es">Profundidad según tu calado</span><span lang="en">Depth for your draft</span></h3>
-          <div class="perfil" aria-hidden="true">
-            <svg viewBox="0 0 300 120" preserveAspectRatio="none">
-              <path d="M0 30 C40 30 50 85 90 92 C120 97 130 70 160 64 C200 56 210 104 240 106 C265 108 280 60 300 50 V0 H0 Z" fill="#0d5d96"/>
-              <line x1="0" y1="80" x2="300" y2="80" stroke="var(--rojo)" stroke-width="2" stroke-dasharray="6 4"/>
-              <rect x="70" y="112" width="45" height="8" fill="var(--rojo)"/><rect x="0" y="112" width="70" height="8" fill="var(--verde)"/>
-              <rect x="115" y="112" width="110" height="8" fill="var(--verde)"/><rect x="225" y="112" width="30" height="8" fill="var(--rojo)"/><rect x="255" y="112" width="45" height="8" fill="var(--verde)"/>
-            </svg>
+
+      <div>
+        <div class="paso">
+          <div>
+            <span class="numero"><span>1</span><span lang="es">Antes de salir</span><span lang="en">Before you go</span></span>
+            <h3><span lang="es">¿Hoy es buen día? Míralo antes de soltar amarras.</span><span lang="en">Is today a good day? Check before you cast off.</span></h3>
+            <p><span lang="es">Viento, olas y corrientes sobre el mapa, y un pronóstico de 5 días hora por hora pensado para tu tipo de barco.</span><span lang="en">Wind, waves and currents on the map, plus a 5-day hour-by-hour forecast made for your kind of boat.</span></p>
+            <ul class="puntos">
+              <li><svg width="20" height="20"><use href="#i-check"/></svg><span><b><span lang="es">Mareas</span><span lang="en">Tides</span></b><small><span lang="es">La ruta cuenta con la marea más baja de tu viaje.</span><span lang="en">The route uses the lowest tide of your trip.</span></small></span></li>
+              <li><svg width="20" height="20"><use href="#i-check"/></svg><span><b><span lang="es">Avisos oficiales del tiempo</span><span lang="en">Official weather alerts</span></b><small><span lang="es">Radar de lluvia y avisos de tormenta.</span><span lang="en">Rain radar and storm warnings.</span></small></span></li>
+            </ul>
           </div>
-          <div class="leyenda"><span><i style="background:var(--azul)"></i><span lang="es">Suficiente</span><span lang="en">Enough</span></span><span><i style="background:var(--amarillo)"></i><span lang="es">Justo</span><span lang="en">Tight</span></span><span><i style="background:var(--rojo)"></i><span lang="es">No cabes</span><span lang="en">Too shallow</span></span></div>
-        </article>
-        <article class="pieza a3">
-          <h3><span lang="es">Rojo a la derecha al volver</span><span lang="en">Red, right, returning</span></h3>
-          <div class="rrr">
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <rect x="14" y="40" width="22" height="22" fill="var(--verde)"/><rect x="22" y="62" width="6" height="40" fill="var(--niebla)"/>
-              <polygon points="98,36 112,62 84,62" fill="var(--rojo)"/><rect x="95" y="62" width="6" height="40" fill="var(--niebla)"/>
-              <path d="M60 118 V62" stroke="var(--ruta)" stroke-width="6" stroke-linecap="round"/><path d="M60 46 L68 66 L60 61 L52 66 Z" fill="var(--texto)"/>
-            </svg>
-            <p><span lang="es">Al volver del mar a puerto, las balizas rojas van a tu derecha. NautikNav te lleva por el centro, y en Ayuda y consejos te explica lo básico.</span><span lang="en">Coming back in from sea, red markers stay on your right. NautikNav keeps you in the middle, and Help &amp; tips explains the basics.</span></p>
+          <div class="paso-foto"><div class="telefono"><img src="img/capas.webp" width="600" height="1305" loading="lazy" decoding="async" alt="Captura de NautikNav: menú de capas del mapa con tipo de carta, viento, olas y corrientes"></div></div>
+        </div>
+
+        <div class="paso">
+          <div>
+            <span class="numero"><span>2</span><span lang="es">La salida</span><span lang="en">Leaving the dock</span></span>
+            <h3><span lang="es">Una ruta que esquiva lo que no ves.</span><span lang="en">A route around what you can’t see.</span></h3>
+            <p><span lang="es">Toca a dónde vas. NautikNav calcula el camino con las cartas oficiales de NOAA: evita tierra, bajos, rocas y naufragios, y te saca de la marina por el centro del canal, de baliza en baliza.</span><span lang="en">Tap where you’re going. NautikNav plans the way with official NOAA charts: around land, shoals, rocks and wrecks, and out of the marina down the middle of the channel, marker by marker.</span></p>
+            <ul class="puntos">
+              <li><svg width="20" height="20"><use href="#i-check"/></svg><span><b><span lang="es">Profundidad por colores</span><span lang="en">Color-coded depth</span></b><small><span lang="es">Azul: cabes · Amarillo: justo · Rojo: no cabes.</span><span lang="en">Blue: you fit · Yellow: tight · Red: too shallow.</span></small></span></li>
+              <li><svg width="20" height="20"><use href="#i-check"/></svg><span><b><span lang="es">Cartas NOAA sin internet</span><span lang="en">Offline NOAA charts</span></b><small><span lang="es">Las del sur de Florida, incluso sin señal.</span><span lang="en">South Florida charts, even with no signal.</span></small></span></li>
+            </ul>
           </div>
-        </article>
+          <div class="paso-foto"><div class="telefono"><img src="img/carta.webp" width="600" height="1305" loading="lazy" decoding="async" alt="Captura de NautikNav: carta náutica NOAA de la bahía con la posición del barco"></div></div>
+        </div>
+
+        <div class="paso">
+          <div>
+            <span class="numero"><span>3</span><span lang="es">En el agua</span><span lang="en">On the water</span></span>
+            <h3><span lang="es">Como un GPS, pero para el mar.</span><span lang="en">Like a GPS, but for the sea.</span></h3>
+            <p><span lang="es">Números grandes, una voz que te dice hacia dónde girar y una pantalla que no se apaga. De noche se pone en rojo para no encandilarte.</span><span lang="en">Big numbers, a voice that tells you where to turn and a screen that stays on. At night it turns red so it won’t blind you.</span></p>
+            <ul class="puntos">
+              <li><svg width="20" height="20"><use href="#i-check"/></svg><span><b><span lang="es">Zonas de manatíes y de velocidad</span><span lang="en">Manatee and speed zones</span></b><small><span lang="es">Te avisa del máximo de cada zona.</span><span lang="en">It tells you the limit in each zone.</span></small></span></li>
+              <li><svg width="20" height="20"><use href="#i-check"/></svg><span><b><span lang="es">Alertas en vivo de otros navegantes</span><span lang="en">Live alerts from other boaters</span></b><small><span lang="es">Peligros y avisos en el mapa, con voz al acercarte.</span><span lang="en">Hazards and reports on the map, spoken as you get close.</span></small></span></li>
+            </ul>
+          </div>
+          <div class="paso-foto"><div class="telefono"><img src="img/navegar.webp" width="600" height="1305" loading="lazy" decoding="async" alt="Captura de NautikNav navegando: velocidad, rumbo, distancia, indicación de giro y aviso de agua poco profunda"></div></div>
+        </div>
+
+        <div class="paso">
+          <div>
+            <span class="numero"><span>4</span><span lang="es">De vuelta</span><span lang="en">Heading home</span></span>
+            <h3><span lang="es">Tu día guardado, y el camino de regreso.</span><span lang="en">Your day saved, and the way back.</span></h3>
+            <p><span lang="es">NautikNav graba tu recorrido. Con un toque vuelves a la rampa o marina de donde saliste, por agua segura. Y el botón SOS siempre está a mano, también gratis.</span><span lang="en">NautikNav records your track. One tap takes you back to the ramp or marina you left from, through safe water. And the SOS button is always there, free.</span></p>
+            <ul class="puntos">
+              <li><svg width="20" height="20"><use href="#i-check"/></svg><span><b><span lang="es">Sandbars, marinas y tus lugares</span><span lang="en">Sandbars, marinas and your places</span></b><small><span lang="es">Pesca, ancla, gasolina, rampa, buceo y playa.</span><span lang="en">Fishing, anchor, fuel, ramp, diving and beach.</span></small></span></li>
+              <li><svg width="20" height="20"><use href="#i-check"/></svg><span><b>SOS</b><small><span lang="es">Llama al 911 y te da tu posición para leerla por el canal 16.</span><span lang="en">Calls 911 and shows your position to read on channel 16.</span></small></span></li>
+            </ul>
+          </div>
+          <div class="paso-foto"><div class="telefono"><img src="img/buscar.webp" width="600" height="1305" loading="lazy" decoding="async" alt="Captura de NautikNav: lista de sandbars cercanos con distancia y profundidad"></div></div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 3. En el agua -->
-  <section class="parada banda">
-    <div class="wpt"><span class="anillo"></span><span class="num"><span lang="es">PASO 3</span><span lang="en">STEP 3</span></span></div>
+  <!-- ── Más herramientas ── -->
+  <section class="seccion">
     <div class="ancho">
       <div class="cabeza">
-        <span class="rotulo"><span lang="es">En el agua</span><span lang="en">On the water</span></span>
-        <h2><span lang="es">Como un GPS, pero para el mar.</span><span lang="en">Like a GPS, but for the sea.</span></h2>
-        <p><span lang="es">Números grandes que se leen al sol, voz que te dice hacia dónde girar y una pantalla que no se apaga. De noche, se pone en rojo para no encandilarte.</span><span lang="en">Big numbers you can read in the sun, a voice that tells you where to turn and a screen that stays on. At night it turns red so it won’t blind you.</span></p>
+        <span class="rotulo"><span lang="es">Y además</span><span lang="en">And more</span></span>
+        <h2 class="titulo"><span lang="es">Todo lo que pide un patrón.</span><span lang="en">Everything a skipper asks for.</span></h2>
       </div>
-      <div class="mosaico">
-        <article class="pieza a2">
-          <h3><span lang="es">A qué velocidad ir</span><span lang="en">How fast to go</span></h3>
-          <div class="velo"><div class="num">5.2<small>kn</small></div></div>
-          <div class="banner-rojo"><span lang="es">¡Baja la velocidad! Máximo 3 kn</span><span lang="en">Slow down! Max 3 kn</span></div>
-          <p><span lang="es">Zonas de manatíes y velocidad mínima de Florida, con el máximo de hoy.</span><span lang="en">Florida manatee and idle-speed zones, with today’s limit.</span></p>
-        </article>
-        <article class="pieza a2">
-          <h3><span lang="es">Alarma de bajos y rocas</span><span lang="en">Shoal and rock alarm</span></h3>
-          <div class="alarma">
-            <div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 14c3-2 6 2 9 0s6-2 9 0"/><path d="M12 3v7"/></svg></div>
-            <div><b><span lang="es">Agua poco profunda</span><span lang="en">Shallow water</span></b><span lang="es">2 ft · en 45 segundos</span><span lang="en">2 ft · in 45 seconds</span></div>
+      <div class="rejilla">
+        <article class="mini"><div class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M5 9a7 7 0 0014 0M9 5h6"/></svg></div><h3><span lang="es">Alarma de ancla</span><span lang="en">Anchor alarm</span></h3><p><span lang="es">Suena si el barco se mueve de donde fondeaste.</span><span lang="en">Sounds if the boat drifts from where you anchored.</span></p></article>
+        <article class="mini"><div class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M10 17h4"/></svg></div><h3>Radio VHF</h3><p><span lang="es">Guía de canales y radio en vivo.</span><span lang="en">Channel guide and live radio.</span></p></article>
+        <article class="mini"><div class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h3><span lang="es">Grúa de barco</span><span lang="en">Boat towing</span></h3><p><span lang="es">Llama a TowBoatUS o Sea Tow con un toque.</span><span lang="en">Call TowBoatUS or Sea Tow with one tap.</span></p></article>
+        <article class="mini"><div class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v4"/></svg></div><h3><span lang="es">Anillos y línea de proa</span><span lang="en">Range rings & heading</span></h3><p><span lang="es">Distancias de ¼, ½ y 1 milla en el mapa.</span><span lang="en">¼, ½ and 1 mile rings on the map.</span></p></article>
+        <article class="mini"><div class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M6 14l4 4M10 10l4 4"/></svg></div><h3><span lang="es">Regla</span><span lang="en">Ruler</span></h3><p><span lang="es">Toca dos puntos: millas, rumbo y cuánto tardas.</span><span lang="en">Tap two points: miles, bearing and time.</span></p></article>
+        <article class="mini"><div class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></div><h3><span lang="es">Modo noche</span><span lang="en">Night mode</span></h3><p><span lang="es">Pantalla roja que no te deslumbra.</span><span lang="en">A red screen that won’t dazzle you.</span></p></article>
+        <article class="mini"><div class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div><h3><span lang="es">Ruta a tu plotter</span><span lang="en">Route to your plotter</span></h3><p><span lang="es">Pásala a tu Garmin o plotter (GPX).</span><span lang="en">Send it to your Garmin or chartplotter (GPX).</span></p></article>
+        <article class="mini"><div class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7ff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM8 7h6"/></svg></div><h3><span lang="es">Ayuda y consejos</span><span lang="en">Help & tips</span></h3><p><span lang="es">Lecciones cortas: cómo leer la carta y las reglas.</span><span lang="en">Short lessons: reading the chart and the rules.</span></p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Comunidad ── -->
+  <section class="seccion" id="comunidad" style="padding-top: 0">
+    <div class="ancho">
+      <div class="banda-comunidad">
+        <div>
+          <span class="rotulo"><span lang="es">Comunidad</span><span lang="en">Community</span></span>
+          <h2 class="titulo"><span lang="es">Navegantes que se cuidan entre sí.</span><span lang="en">Boaters looking out for each other.</span></h2>
+          <p class="intro"><span lang="es">Rampas llenas, peligros, lugares de pesca y barcos navegando en vivo, contados por otros navegantes. La misma comunidad en la app y en la web.</span><span lang="en">Full ramps, hazards, fishing spots and boats sailing live, from other boaters. The same community in the app and on the web.</span></p>
+          <div class="acciones" style="margin-top: 26px">
+            <a class="boton boton-borde" href="comunidad.html"><span lang="es">Abrir la comunidad</span><span lang="en">Open the community</span> →</a>
           </div>
-          <p><span lang="es">Mira 2 minutos por delante de tu rumbo. Suena, vibra y te habla.</span><span lang="en">Looks 2 minutes ahead of your course. It sounds, vibrates and speaks.</span></p>
-        </article>
-        <article class="pieza a2">
-          <h3><span lang="es">Regla</span><span lang="en">Ruler</span></h3>
-          <div class="regla-demo" aria-hidden="true">
-            <svg viewBox="0 0 220 120">
-              <line x1="30" y1="90" x2="190" y2="30" stroke="#fff" stroke-width="3" stroke-dasharray="7 6"/>
-              <circle cx="30" cy="90" r="7" fill="#fff" stroke="var(--azul)" stroke-width="4"/><circle cx="190" cy="30" r="7" fill="#fff" stroke="var(--azul)" stroke-width="4"/>
-              <text x="110" y="52" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="var(--texto)">2.40 MN · 058°</text>
-            </svg>
-          </div>
-          <p><span lang="es">Toca dos puntos: millas, rumbo y cuánto tardas.</span><span lang="en">Tap two points: miles, bearing and how long it takes.</span></p>
-        </article>
-        <article class="pieza a6">
-          <h3><span lang="es">Y todo lo que pide un patrón</span><span lang="en">And everything a skipper asks for</span></h3>
-          <ul class="lista-mini" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 28px">
-            <li><span class="dato">CAPAS</span><span lang="es">Viento, olas y corrientes sobre el mapa</span><span lang="en">Wind, waves and currents on the map</span></li>
-            <li><span class="dato">CARTA</span><span lang="es">Normal, noche, satélite o carta NOAA</span><span lang="en">Default, night, satellite or NOAA chart</span></li>
-            <li><span class="dato">¼ ½ 1</span><span lang="es">Anillos de distancia y línea de proa</span><span lang="en">Range rings and heading line</span></li>
-            <li><span class="dato">VHF</span><span lang="es">Guía de canales y radio en vivo</span><span lang="en">Channel guide and live radio</span></li>
-            <li><span class="dato">⚓</span><span lang="es">Alarma de ancla</span><span lang="en">Anchor alarm</span></li>
-          </ul>
-        </article>
+        </div>
+        <ul>
+          <li><b><span lang="es">Foro con fotos</span><span lang="en">Forum with photos</span></b><span><span lang="es">Lugares, peligros y rutas con comentarios y me gusta.</span><span lang="en">Spots, hazards and routes with comments and likes.</span></span></li>
+          <li><b><span lang="es">En vivo para tu familia</span><span lang="en">Live for your family</span></b><span><span lang="es">Manda un enlace y ven por dónde vas.</span><span lang="en">Send a link and they see where you are.</span></span></li>
+          <li><b><span lang="es">Errores del tramo</span><span lang="en">Report a bad stretch</span></b><span><span lang="es">¿Una alarma falsa o un bajo sin avisar? Repórtalo en el sitio exacto.</span><span lang="en">A false alarm or an unmarked shoal? Report it at the exact spot.</span></span></li>
+        </ul>
       </div>
     </div>
   </section>
 
-  <!-- 4. De vuelta -->
-  <section class="parada banda">
-    <div class="wpt"><span class="anillo"></span><span class="num"><span lang="es">PASO 4</span><span lang="en">STEP 4</span></span></div>
+  <!-- ── Precios ── -->
+  <section class="seccion seccion-clara" id="precios">
     <div class="ancho">
-      <div class="cabeza">
-        <span class="rotulo"><span lang="es">De vuelta</span><span lang="en">Heading home</span></span>
-        <h2><span lang="es">Tu día en el agua, guardado solo.</span><span lang="en">Your day on the water, saved automatically.</span></h2>
-        <p><span lang="es">Mientras navegas, NautikNav graba tu recorrido. Con un toque vuelves a la rampa o marina de donde saliste, por agua segura. Y si algo sale mal, el botón SOS siempre está a mano, también gratis.</span><span lang="en">While you navigate, NautikNav records your track. One tap takes you back to the ramp or marina you left from, through safe water. And if something goes wrong, the SOS button is always there, free.</span></p>
-      </div>
-      <div class="mosaico">
-        <article class="pieza a2"><h3><span lang="es">Volver a la salida</span><span lang="en">Return to start</span></h3><p><span lang="es">Recuerda dónde saliste y te guía de vuelta.</span><span lang="en">Remembers where you left from and guides you back.</span></p></article>
-        <article class="pieza a2"><h3><span lang="es">Tus lugares</span><span lang="en">Your places</span></h3><p><span lang="es">Pesca, ancla, gasolina, rampa, buceo, playa. Deja el dedo pulsado en el mapa y guárdalo.</span><span lang="en">Fishing, anchor, fuel, ramp, diving, beach. Press and hold on the map to save it.</span></p></article>
-        <article class="pieza a2"><h3>SOS</h3><p><span lang="es">Llama al 911 y te da tu posición en grados y minutos para leerla por el canal 16. Y si te quedas sin motor, llama a TowBoatUS o Sea Tow con un toque.</span><span lang="en">Calls 911 and shows your position in degrees and minutes to read on channel 16. Out of fuel or engine trouble? Call TowBoatUS or Sea Tow with one tap.</span></p></article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Comunidad -->
-  <section class="parada banda" id="comunidad">
-    <div class="wpt"><span class="anillo" style="border-color: var(--verde); box-shadow: 0 0 0 6px rgba(52,211,153,0.15)"></span><span class="num" style="color: var(--verde)">👥</span></div>
-    <div class="ancho">
-      <div class="cabeza">
-        <span class="rotulo"><span lang="es">Nuevo · Comunidad</span><span lang="en">New · Community</span></span>
-        <h2><span lang="es">Navegantes que se cuidan entre sí.</span><span lang="en">Boaters looking out for each other.</span></h2>
-        <p><span lang="es">Comparte tus lugares de pesca, avisa de peligros y sigue por dónde va tu familia en el agua. La misma comunidad en la app y en la web.</span><span lang="en">Share your fishing spots, warn about hazards and follow your family on the water. The same community in the app and on the web.</span></p>
-        <div class="acciones" style="margin-top: 18px"><a class="pildora" style="display:inline-block" href="comunidad.html"><span lang="es">Abrir la comunidad</span><span lang="en">Open the community</span></a></div>
-      </div>
-      <div class="mosaico">
-        <article class="pieza a2"><h3><span lang="es">Foro con fotos</span><span lang="en">Forum with photos</span></h3><p><span lang="es">Lugares de pesca, peligros y rutas con foto, comentarios, respuestas y me gusta. Tu perfil con la foto de tu barco.</span><span lang="en">Fishing spots, hazards and routes with photos, comments, replies and likes. Your profile with a photo of your boat.</span></p></article>
-        <article class="pieza a2"><h3><span lang="es">En vivo para tu familia</span><span lang="en">Live for your family</span></h3><p><span lang="es">Manda un enlace y tu familia ve en el mapa por dónde vas, sin instalar nada.</span><span lang="en">Send a link and your family sees where you are on a map, nothing to install.</span></p></article>
-        <article class="pieza a2"><h3><span lang="es">Errores del tramo</span><span lang="en">Report a bad stretch</span></h3><p><span lang="es">¿Una alarma falsa o un bajo sin avisar? Repórtalo en el sitio exacto y lo arreglamos para todos.</span><span lang="en">A false alarm or an unmarked shoal? Report it at the exact spot and we fix it for everyone.</span></p></article>
-      </div>
-    </div>
-  </section>
-
-
-  <!-- Precios -->
-  <section class="parada banda" id="precios">
-    <div class="wpt"><span class="anillo" style="border-color: var(--aqua); box-shadow: 0 0 0 6px rgba(127,240,230,0.15)"></span><span class="num" style="color: var(--aqua)">$</span></div>
-    <div class="ancho">
-      <div class="cabeza">
+      <div class="cabeza centrado">
         <span class="rotulo"><span lang="es">Precios</span><span lang="en">Pricing</span></span>
-        <h2><span lang="es">Gratis para empezar. Premium para ir seguro.</span><span lang="en">Free to start. Premium to go safely.</span></h2>
+        <h2 class="titulo"><span lang="es">Gratis para empezar. Premium para ir seguro.</span><span lang="en">Free to start. Premium to go safely.</span></h2>
       </div>
       <div class="precios">
-        <article class="pieza gratis">
+        <article class="plan">
           <h3><span lang="es">Gratis</span><span lang="en">Free</span></h3>
-          <div class="precio-num">$0</div>
-          <ul class="check">
-            <li><span lang="es">Mapa con GPS, velocidad y rumbo</span><span lang="en">Map with GPS, speed and course</span></li>
-            <li><span lang="es">Navegación con voz y viento en el mapa</span><span lang="en">Voice navigation and wind on the map</span></li>
-            <li><span lang="es">Sandbars, marinas, faros y tus lugares</span><span lang="en">Sandbars, marinas, lighthouses and your places</span></li>
-            <li><span lang="es">SOS, grúa de barco, alarma de ancla y radio VHF</span><span lang="en">SOS, boat towing, anchor alarm and VHF radio</span></li>
-            <li><span lang="es">Cartas NOAA del sur de Florida sin internet</span><span lang="en">Offline NOAA charts for South Florida</span></li>
-            <li><span lang="es">Comunidad y compartir en vivo</span><span lang="en">Community and live sharing</span></li>
-            <li><span lang="es">Pasa tu ruta a tu Garmin o plotter (GPX)</span><span lang="en">Send your route to your Garmin or chartplotter (GPX)</span></li>
+          <p class="precio">$0</p>
+          <ul>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Mapa con GPS, velocidad y rumbo</span><span lang="en">Map with GPS, speed and course</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Navegación con voz y viento en el mapa</span><span lang="en">Voice navigation and wind on the map</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Sandbars, marinas, faros y tus lugares</span><span lang="en">Sandbars, marinas, lighthouses and your places</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">SOS, grúa de barco, alarma de ancla y radio VHF</span><span lang="en">SOS, boat towing, anchor alarm and VHF radio</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Cartas NOAA del sur de Florida sin internet</span><span lang="en">Offline NOAA charts for South Florida</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Comunidad y compartir en vivo</span><span lang="en">Community and live sharing</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Pasa tu ruta a tu Garmin o plotter (GPX)</span><span lang="en">Send your route to your Garmin or chartplotter (GPX)</span></span></li>
           </ul>
         </article>
-        <article class="pieza premium">
+        <article class="plan plan-premium">
           <h3>Premium</h3>
-          <div class="precio-num">$49.99<small><span lang="es">/año · o $7.99 al mes</span><span lang="en">/year · or $7.99 a month</span></small></div>
-          <p style="color: var(--aqua); font-weight: 700"><span lang="es">🎁 Gratis para todos hasta el 31 de enero, sin tarjeta</span><span lang="en">🎁 Free for everyone through January 31, no card</span></p>
-          <ul class="check">
-            <li><span lang="es">Ruta segura y profundidad por colores</span><span lang="en">Safe route and color-coded depth</span></li>
-            <li><span lang="es">Alarma de bajos y rocas, y avisos de velocidad</span><span lang="en">Shoal and rock alarm, and speed alerts</span></li>
-            <li><span lang="es">Pronóstico de 5 días, mareas, olas y corrientes</span><span lang="en">5-day forecast, tides, waves and currents</span></li>
-            <li><span lang="es">Descargar cartas de cualquier zona, satélite y recorridos</span><span lang="en">Download charts for any area, satellite and tracks</span></li>
-            <li><span lang="es">Volver a la salida</span><span lang="en">Return to start</span></li>
+          <p class="precio">$49.99 <small><span lang="es">/año · o $7.99 al mes</span><span lang="en">/year · or $7.99 a month</span></small></p>
+          <p class="oferta" data-oferta>🎁 <span lang="es">Gratis para todos hasta el 31 de enero, sin tarjeta</span><span lang="en">Free for everyone through January 31, no card</span></p>
+          <ul>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Todo lo de Gratis, y además:</span><span lang="en">Everything in Free, plus:</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Ruta segura y profundidad por colores</span><span lang="en">Safe route and color-coded depth</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Alarma de bajos y rocas, y avisos de velocidad</span><span lang="en">Shoal and rock alarm, and speed alerts</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Pronóstico de 5 días, mareas, olas y corrientes</span><span lang="en">5-day forecast, tides, waves and currents</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Descargar cartas de cualquier zona, satélite y recorridos</span><span lang="en">Download charts for any area, satellite and tracks</span></span></li>
+            <li><svg width="18" height="18"><use href="#i-check"/></svg><span><span lang="es">Volver a la salida</span><span lang="en">Return to start</span></span></li>
           </ul>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Preguntas ── -->
+  <section class="seccion" id="preguntas">
+    <div class="ancho">
+      <div class="cabeza centrado">
+        <span class="rotulo"><span lang="es">Preguntas</span><span lang="en">FAQ</span></span>
+        <h2 class="titulo"><span lang="es">Antes de descargar.</span><span lang="en">Before you download.</span></h2>
+      </div>
+      <div class="preguntas">
+        <details>
+          <summary><span lang="es">¿Funciona sin señal en el agua?</span><span lang="en">Does it work with no signal on the water?</span></summary>
+          <p><span lang="es">Sí. El GPS del iPhone no necesita internet, y las cartas NOAA del sur de Florida se pueden usar sin señal. Con Premium puedes descargar las de otras zonas.</span><span lang="en">Yes. The iPhone’s GPS doesn’t need internet, and South Florida NOAA charts work with no signal. With Premium you can download other areas.</span></p>
+        </details>
+        <details>
+          <summary><span lang="es">¿Para qué barcos sirve?</span><span lang="en">What boats is it for?</span></summary>
+          <p><span lang="es">Para barcos de recreo: lanchas, pontones, veleros y motos de agua. Pones el calado de tu barco y la app calcula por dónde cabes.</span><span lang="en">Recreational boats: center consoles, pontoons, sailboats and jet skis. You enter your boat’s draft and the app works out where you fit.</span></p>
+        </details>
+        <details>
+          <summary><span lang="es">¿Hay versión para Android?</span><span lang="en">Is there an Android version?</span></summary>
+          <p><span lang="es">Por ahora NautikNav es solo para iPhone.</span><span lang="en">For now NautikNav is iPhone only.</span></p>
+        </details>
+        <details>
+          <summary><span lang="es">¿Sustituye a las cartas oficiales?</span><span lang="en">Does it replace official charts?</span></summary>
+          <p><span lang="es">No. Es una ayuda a la navegación: mira siempre el agua, las balizas y las cartas oficiales.</span><span lang="en">No. It is a navigation aid: always watch the water, the markers and official charts.</span></p>
+        </details>
+        <details>
+          <summary><span lang="es">¿Cómo cancelo Premium?</span><span lang="en">How do I cancel Premium?</span></summary>
+          <p><span lang="es">Desde los Ajustes de tu iPhone, en Suscripciones, como cualquier app de la App Store.</span><span lang="en">In your iPhone Settings, under Subscriptions, like any App Store app.</span></p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Final ── -->
+  <section class="final">
+    <div class="ancho">
+      <span class="rotulo"><span lang="es">Ya disponible en iPhone</span><span lang="en">Now on iPhone</span></span>
+      <h2 class="titulo"><span lang="es">Suelta amarras.<br>Nosotros vigilamos el fondo.</span><span lang="en">Cast off.<br>We’ll watch the bottom.</span></h2>
+      <p class="intro" style="margin-inline: auto"><span lang="es">Descárgala gratis y sal a navegar con tu capitán de bolsillo.</span><span lang="en">Download it free and head out with your pocket captain.</span></p>
+      <div class="acciones">
+        <a class="boton boton-principal" href="https://apps.apple.com/app/id6828317316" target="_blank" rel="noopener">
+          <svg class="apple" aria-hidden="true"><use href="#i-apple"/></svg>
+          <span lang="es">Descargar en la App Store</span><span lang="en">Download on the App Store</span>
+        </a>
       </div>
     </div>
   </section>
 </main>
 
-<svg class="olas ola-sep" viewBox="0 24 150 28" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-    <defs><path id="ola-b" d="M-160 44c30 0 58-18 88-18s58 18 88 18 58-18 88-18 58 18 88 18v44h-352z"/></defs>
-    <use href="#ola-b" x="48" y="0" fill="rgba(255,255,255,0.22)"/>
-    <use href="#ola-b" x="48" y="3" fill="rgba(255,255,255,0.14)"/>
-    <use href="#ola-b" x="48" y="5" fill="rgba(255,255,255,0.07)"/>
-    <use href="#ola-b" x="48" y="7" fill="#062036"/>
-  </svg>
-<section class="final banda" id="descargar">
-  <div class="brillos" aria-hidden="true"></div>
-  <div class="ancho">
-    <span class="rotulo"><span lang="es">Ya disponible en iPhone</span><span lang="en">Now on iPhone</span></span>
-    <h2><span lang="es">Suelta amarras.<br><span class="naranja">Nosotros vigilamos el fondo.</span></span><span lang="en">Cast off.<br><span class="naranja">We’ll watch the bottom.</span></span></h2>
-    <p class="niebla" style="max-width: 36em; font-size: 18px"><span lang="es">NautikNav ya está en la App Store. Descárgala gratis y sal a navegar con tu capitán de bolsillo.</span><span lang="en">NautikNav is now on the App Store. Download it free and head out with your pocket captain.</span></p>
-    <a class="boton claro" href="https://apps.apple.com/app/id6828317316" target="_blank" rel="noopener">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.2zM13.9 5.2c.7-.8 1.1-2 1-3.2-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.2-.6 2.9-1.4z"/></svg>
-      <span><small lang="es">iPhone · gratis para empezar</small><small lang="en">iPhone · free to start</small><span lang="es">Descargar en la App Store</span><span lang="en">Download on the App Store</span></span>
-    </a>
-  </div>
-</section>
-
-<footer class="banda">
+<footer class="pie">
   <div class="ancho">
     <span>© 2026 NautikNav</span>
-    <span lang="es">Ayuda a la navegación: mira siempre el agua, las balizas y las cartas oficiales.</span>
-    <span lang="en">A navigation aid: always watch the water, the markers and official charts.</span>
-    <span style="display: flex; gap: 18px; flex-wrap: wrap">
-      <a href="soporte.html"><span lang="es">Soporte y contacto</span><span lang="en">Support &amp; contact</span></a>
+    <nav aria-label="Enlaces">
+      <a href="comunidad.html"><span lang="es">Comunidad</span><span lang="en">Community</span></a>
+      <a href="soporte.html"><span lang="es">Soporte y contacto</span><span lang="en">Support & contact</span></a>
       <a href="privacidad.html"><span lang="es">Política de privacidad</span><span lang="en">Privacy policy</span></a>
-    </span>
+    </nav>
+    <p class="aviso"><span lang="es">Ayuda a la navegación: mira siempre el agua, las balizas y las cartas oficiales.</span><span lang="en">A navigation aid: always watch the water, the markers and official charts.</span></p>
   </div>
 </footer>
 
 <script>
-  // ── Idioma (español por defecto; se recuerda si el navegador lo permite) ──
+  // Idioma: español por defecto; se recuerda si el navegador lo permite.
   const btn = { es: document.getElementById('btn-es'), en: document.getElementById('btn-en') };
   function idioma(i) {
     document.body.classList.toggle('en', i === 'en');
@@ -716,216 +556,12 @@
   try { guardado = localStorage.getItem('vitanav-idioma'); } catch (e) { /* sin almacenamiento */ }
   idioma(guardado === 'en' || (!guardado && navigator.language && !navigator.language.startsWith('es')) ? 'en' : 'es');
 
-  const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // ── Pronóstico de ejemplo: barras de viento coloreadas para un barco pequeño ──
-  const viento = [9, 8, 9, 10, 12, 13, 15, 17, 19, 18, 16, 14];
-  const horas = document.getElementById('horas');
-  viento.forEach((kn) => {
-    const b = document.createElement('div');
-    b.className = 'barra-h';
-    b.style.height = `${(kn / 20) * 100}%`;
-    b.style.background = kn > 17 ? 'var(--rojo)' : kn >= 13 ? 'var(--amarillo)' : 'var(--verde)';
-    b.title = `${kn} kn`;
-    horas.appendChild(b);
-  });
-
-  // ── Carta viva: líneas de profundidad que se mueven despacio ──
-  const lienzo = document.getElementById('carta-viva');
-  const ctx = lienzo.getContext('2d');
-  let ancho = 0, alto = 0, t = 0;
-  function medir() {
-    const r = lienzo.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5);
-    ancho = r.width; alto = r.height; lienzo.width = ancho * d; lienzo.height = alto * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-  }
-  const paso = innerWidth < 700 ? 0.11 : 0.06;
-  const centros = [{ x: 0.72, y: 0.42, s: 1 }, { x: 0.2, y: 0.85, s: 0.7 }, { x: 0.95, y: 0.95, s: 0.6 }];
-  function dibujar() {
-    ctx.clearRect(0, 0, ancho, alto);
-    ctx.lineWidth = 1;
-    for (const c of centros) {
-      for (let k = 1; k <= 11; k++) {
-        const base = k * 34 * c.s * Math.max(1, ancho / 1200);
-        ctx.beginPath();
-        for (let a = 0; a <= Math.PI * 2 + 0.01; a += paso) {
-          const ruido = Math.sin(a * 3 + t * 0.6 + k) * 8 + Math.sin(a * 5 - t * 0.4 + k * 0.7) * 5 + Math.cos(a * 2 + k) * 10;
-          const r = base + ruido;
-          const x = c.x * ancho + Math.cos(a) * r * 1.35, y = c.y * alto + Math.sin(a) * r;
-          a === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.34 - k * 0.022})`;
-        ctx.stroke();
-      }
+  // La oferta se esconde sola cuando pasa la fecha de oferta.json (el mismo archivo que lee la app).
+  fetch('oferta.json', { cache: 'no-store' }).then((r) => r.json()).then((o) => {
+    if (!o.gratisHasta || Date.now() >= new Date(o.gratisHasta).getTime()) {
+      document.querySelectorAll('[data-oferta]').forEach((el) => { el.hidden = true; });
     }
-    // números de sonda
-    ctx.font = '500 12px JetBrains Mono, monospace';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-    [[0.08, 0.3, '14'], [0.45, 0.2, '9'], [0.58, 0.75, '6'], [0.33, 0.62, '11'], [0.88, 0.18, '23'], [0.15, 0.55, '8']]
-      .forEach(([x, y, n]) => ctx.fillText(n, x * ancho, y * alto));
-  }
-  // Solo se anima mientras se ve y la pestaña está delante, a ~30 cuadros por segundo (en el teléfono se trababa).
-  let cartaVisible = true, cartaPedido = 0, cartaAntes = 0;
-  function bucle(ahora) {
-    if (!cartaVisible || document.hidden) { cartaPedido = 0; return; }
-    if (ahora - cartaAntes >= 33) { t += 0.024; dibujar(); cartaAntes = ahora; }
-    cartaPedido = requestAnimationFrame(bucle);
-  }
-  function seguirCarta() { if (!sinMovimiento && !cartaPedido && cartaVisible && !document.hidden) cartaPedido = requestAnimationFrame(bucle); }
-  medir(); dibujar();
-  addEventListener('resize', () => { medir(); dibujar(); });
-  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { cartaVisible = e.isIntersecting; seguirCarta(); }).observe(lienzo);
-  document.addEventListener('visibilitychange', seguirCarta);
-  seguirCarta();
-
-  // ── Demostración animada: un "video" de cómo se usa la app ──
-  (() => {
-    const DURACION = 28;
-    const escenas = [
-      { t0: 0, es: 'Marca tu destino: toca el mapa', en: 'Mark your destination: tap the map' },
-      { t0: 3, es: 'Toca “Ruta segura”: esquiva bajos y rocas', en: 'Tap “Safe route”: it avoids shoals and rocks' },
-      { t0: 7, es: 'Toca “Iniciar navegación”', en: 'Tap “Start navigation”' },
-      { t0: 9, es: 'Sigue la línea naranja: la voz te guía', en: 'Follow the orange line: the voice guides you' },
-      { t0: 15, es: 'Zona de manatíes: baja a 3 nudos', en: 'Manatee zone: slow down to 3 knots' },
-      { t0: 19, es: 'Si vas hacia un bajo, te avisa antes', en: 'Heading for a shoal? It warns you first' },
-      { t0: 23, es: 'Llegada: tu recorrido queda guardado', en: 'Arrival: your trip is saved' },
-    ];
-    const $ = (id) => document.getElementById(id);
-    const ruta = $('d-ruta'), borde = $('d-ruta-borde'), largo = ruta.getTotalLength();
-    [ruta, borde].forEach((p) => { p.style.strokeDasharray = `${largo}`; });
-    const lista = $('pasos');
-    escenas.forEach((e, i) => {
-      const li = document.createElement('li');
-      li.innerHTML = `<button type="button"><span class="n">${i + 1}</span><span><span lang="es">${e.es}</span><span lang="en">${e.en}</span></span></button>`;
-      li.firstChild.addEventListener('click', () => { t = e.t0 + 0.01; pintar(); });
-      lista.appendChild(li);
-    });
-    const tramo = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
-    const entre = (t, a, b) => t >= a && t < b;
-    const ver = (id, si) => $(id).classList.toggle('oculto', !si);
-    const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-    const cardinal = (g) => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(g / 45) % 8];
-    let t = 0, jugando = false, antes = 0;
-
-    function avance(t) {
-      if (t < 9) return 0;
-      if (t < 15) return 0.45 * tramo(t, 9, 15);
-      if (t < 19) return 0.45 + 0.1 * tramo(t, 15, 19);
-      if (t < 23) return 0.55 + 0.07 * tramo(t, 19, 23);
-      return 0.62 + 0.38 * tramo(t, 23, 26);
-    }
-    function nudos(t) {
-      if (t < 9) return 0;
-      if (t < 15) return 18.4 * tramo(t, 9, 12);
-      if (t < 17) return 18.4 - 13.2 * tramo(t, 15, 17);
-      if (t < 19) return 5.2 - 2.4 * tramo(t, 17, 19);
-      if (t < 23) return 2.8 + 3.2 * tramo(t, 19, 23);
-      if (t < 26) return 12;
-      return 0;
-    }
-    function pintar() {
-      const en = document.body.classList.contains('en');
-      const escena = escenas.reduce((a, e, i) => (t >= e.t0 ? i : a), 0);
-      $('subtitulo').textContent = en ? escenas[escena].en : escenas[escena].es;
-      [...lista.children].forEach((li, i) => li.firstChild.toggleAttribute('aria-current', false) || (i === escena && li.firstChild.setAttribute('aria-current', 'step')));
-      // dedo y toque en el mapa
-      const k = tramo(t, 0, 2);
-      $('d-dedo').setAttribute('transform', `translate(${230 - 70 * k} ${420 + 170 * k})`);
-      ver('d-dedo', t < 2.6);
-      const pulso = tramo(t, 2, 3);
-      $('d-toque').setAttribute('r', String(10 + 30 * pulso));
-      $('d-toque').style.opacity = entre(t, 2, 3) ? String(1 - pulso) : '0';
-      ver('d-destino', t >= 2);
-      // ruta segura que se dibuja
-      const dibujo = tramo(t, 4, 6);
-      [ruta, borde].forEach((p) => { p.style.strokeDashoffset = `${largo * (1 - dibujo)}`; });
-      // panel y botones
-      ver('d-panel', entre(t, 2.2, 8));
-      $('d-segura').classList.toggle('pulsado', entre(t, 3.5, 4.2));
-      $('d-iniciar').classList.toggle('pulsado', entre(t, 7.4, 8));
-      // navegación
-      ver('d-hud', t >= 8);
-      ver('d-detener', entre(t, 8, 26));
-      const p = avance(t), punto = ruta.getPointAtLength(p * largo), sig = ruta.getPointAtLength(Math.min(largo, p * largo + 4));
-      const rumbo = ((Math.atan2(sig.x - punto.x, -(sig.y - punto.y)) * 180) / Math.PI + 360) % 360;
-      $('d-barco').setAttribute('transform', `translate(${punto.x} ${punto.y}) rotate(${p >= 1 ? 180 : rumbo})`);
-      ver('d-barco', t >= 8);
-      const v = nudos(t);
-      $('d-vel').innerHTML = `${v.toFixed(1)}<small>kn</small>`;
-      $('d-vel').classList.toggle('rojo', entre(t, 15, 19.5) && v > 4.5);
-      $('d-rumbo').innerHTML = `${Math.round(rumbo)}°<small>${cardinal(rumbo)}</small>`;
-      $('d-mn').innerHTML = `${(9 * (1 - p)).toFixed(1)}<small>MN</small>`;
-      // avisos
-      ver('d-banner', entre(t, 15, 19.5));
-      const exceso = v > 4.5;
-      $('d-banner').classList.toggle('rojo', exceso);
-      $('d-banner-es').textContent = exceso ? '¡Baja la velocidad! Máximo 3 kn' : 'Máximo 3 kn en esta zona';
-      $('d-banner-en').textContent = exceso ? 'Slow down! Max 3 kn' : 'Max 3 kn in this zone';
-      ver('d-alerta', entre(t, 19.5, 22.8));
-      $('d-ok').classList.toggle('pulsado', entre(t, 22.2, 22.8));
-      ver('d-toast', t >= 26);
-      // controles
-      $('barra-progreso').style.width = `${(t / DURACION) * 100}%`;
-      $('tiempo').textContent = `${mmss(t)} / ${mmss(DURACION)}`;
-      $('ico-play').hidden = jugando;
-      $('ico-pausa').hidden = !jugando;
-    }
-    function cuadro(ahora) {
-      if (!jugando) return;
-      t += Math.min(0.1, (ahora - antes) / 1000);
-      antes = ahora;
-      if (t >= DURACION) t = 0;
-      pintar();
-      requestAnimationFrame(cuadro);
-    }
-    function reproducir(si) {
-      jugando = si;
-      if (si) { antes = performance.now(); requestAnimationFrame(cuadro); }
-      pintar();
-    }
-    $('play').addEventListener('click', () => reproducir(!jugando));
-    btn.es.addEventListener('click', pintar);
-    btn.en.addEventListener('click', pintar);
-    // Quieta, muestra el momento de navegar; se reproduce sola al verla (salvo "reducir movimiento").
-    t = 12; pintar();
-    if (!sinMovimiento && 'IntersectionObserver' in window) {
-      let primera = true, fueraDeVista = false;
-      new IntersectionObserver((e) => {
-        if (e[0].isIntersecting && primera) { primera = false; t = 0; reproducir(true); return; }
-        if (!primera) { if (!e[0].isIntersecting && jugando) { fueraDeVista = true; reproducir(false); } else if (e[0].isIntersecting && fueraDeVista) { fueraDeVista = false; reproducir(true); } }
-      }, { threshold: 0.4 }).observe($('demo'));
-    }
-  })();
-
-  // ── La ruta que baja por la página y se dibuja al hacer scroll ──
-  const espina = document.getElementById('espina');
-  const viaje = document.getElementById('viaje');
-  let trazo, total = 0;
-  function construir() {
-    const h = viaje.offsetHeight, w = espina.getBoundingClientRect().width;
-    const m = w / 2;
-    let d = `M${m} 0`;
-    for (let y = 0; y < h; y += 260) d += ` C${m + w * 0.4} ${y + 90}, ${m - w * 0.4} ${y + 170}, ${m} ${Math.min(y + 260, h)}`;
-    espina.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    espina.innerHTML = `<path d="${d}" fill="none" stroke="rgba(255,138,42,0.18)" stroke-width="6" stroke-linecap="round"/>
-      <path id="trazo" d="${d}" fill="none" stroke="var(--ruta)" stroke-width="6" stroke-linecap="round"/>`;
-    trazo = document.getElementById('trazo');
-    total = trazo.getTotalLength();
-    trazo.style.strokeDasharray = `${total}`;
-    avanzar();
-  }
-  function avanzar() {
-    if (!trazo) return;
-    const r = viaje.getBoundingClientRect();
-    const hecho = sinMovimiento ? 1 : Math.min(1, Math.max(0.04, (innerHeight * 0.65 - r.top) / r.height));
-    trazo.style.strokeDashoffset = `${total * (1 - hecho)}`;
-  }
-  construir();
-  addEventListener('resize', construir);
-  let rutaPedida = false;
-  addEventListener('scroll', () => { if (!rutaPedida) { rutaPedida = true; requestAnimationFrame(() => { rutaPedida = false; avanzar(); }); } }, { passive: true });
-  document.fonts?.ready.then(construir);
+  }).catch(() => { /* sin conexión: se queda como está */ });
 </script>
-
-
 </body>
 </html>
