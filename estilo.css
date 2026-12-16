@@ -131,3 +131,7 @@ a { color: var(--aqua); }
 .documento .pie .in { padding-block: 22px; }
 .documento .pie nav { display: flex; gap: 4px 18px; flex-wrap: wrap; }
 .documento .pie a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ── Botón: la forma común a todas las páginas ──
+   Cada página añade lo suyo (alto, relleno, color) en su propio <style>. */
+.boton { display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-pildora); text-decoration: none; cursor: pointer; }
