@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Sin 'unsafe-inline' en script-src: los nombres de sitios y páginas que se muestran los puede mandar
+     cualquiera, así que el código va aparte (panel.js) y todo el texto se escapa antes de pintarlo. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://koddsyiellxgdfhfmfqz.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#061a2b">
+<title>NautikNav · Panel de visitas</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<style>
+  /* Panel privado del dueño. Colores de la web (estilo.css). Gráficos: una serie = un color fijo
+     (web azul, app naranja), validados contra el fondo de las tarjetas. */
+  .panel {
+    --sup: #1a2c3c;              /* fondo efectivo de una tarjeta de cristal sobre el azul hondo */
+    --web: #338ced;
+    --app: #e76624;
+    --mixto: #9fb6c9;            /* listas que juntan web y app */
+    --t1: var(--texto, #fff);
+    --t2: var(--niebla, #c5dcee);
+    --linea: rgba(255, 255, 255, 0.12);
+    color-scheme: dark;
+    max-width: 960px; margin: 0 auto; padding: 20px 16px 60px;
+    font-family: var(--f-texto); color: var(--t1);
+  }
+  body { background: var(--fondo, #061a2b); margin: 0; }
+  .cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .cab h1 { font-family: var(--f-display); font-size: 1.5rem; margin: 0; letter-spacing: -0.01em; }
+  .cab small { display: block; color: var(--t2); font-size: 0.85rem; font-weight: 500; }
+  .caja { background: var(--casco); border: 1px solid var(--hilo); border-radius: var(--r-tarjeta, 20px); padding: 18px; }
+  .rejilla { display: grid; gap: 14px; }
+  @media (min-width: 760px) { .rejilla.dos { grid-template-columns: 1fr 1fr; } }
+  .caja h2 { font-size: 1rem; margin: 0 0 4px; }
+  .caja .nota { color: var(--t2); font-size: 0.85rem; margin: 0 0 12px; }
+  .pildoras { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pildora { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--hilo);
+    background: transparent; color: var(--t1); font: 600 0.95rem var(--f-texto); cursor: pointer;
+    transition: background-color 150ms ease-out; }
+  .pildora[aria-pressed="true"] { background: var(--aqua); color: var(--tinta); border-color: var(--aqua); }
+  .pildora:focus-visible, .boton:focus-visible, .grafico:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; }
+  .cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cifra .rotulo { display: flex; align-items: center; gap: 8px; color: var(--t2); font-size: 0.9rem; font-weight: 600; }
+  .cifra .num { font-family: var(--f-display); font-size: clamp(2rem, 7vw, 2.8rem); font-weight: 800; line-height: 1.1; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .cifra .sub { color: var(--t2); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .punto { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .leyenda { display: flex; gap: 16px; flex-wrap: wrap; color: var(--t2); font-size: 0.85rem; margin-bottom: 8px; }
+  .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .grafico { position: relative; width: 100%; height: 200px; touch-action: pan-y; }
+  .grafico svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .globo { position: absolute; top: 0; pointer-events: none; background: #0a2336; border: 1px solid var(--hilo);
+    border-radius: 10px; padding: 8px 10px; font-size: 0.85rem; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.35);
+    font-variant-numeric: tabular-nums; }
+  .globo b { display: block; margin-bottom: 2px; }
+  .barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .barras li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+  .barras .nombre { font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barras .valor { font-size: 0.92rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+  .barras .pista { grid-column: 1 / -1; height: 8px; }
+  .barras .lleno { height: 8px; min-width: 2px; border-radius: 0 4px 4px 0; }
+  .vacio { color: var(--t2); font-size: 0.9rem; margin: 0; }
+  details { margin-top: 10px; color: var(--t2); font-size: 0.85rem; }
+  summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--linea); }
+  th:first-child, td:first-child { text-align: left; }
+  .campo { display: grid; gap: 6px; }
+  .campo label { font-weight: 600; font-size: 0.95rem; }
+  .campo input { min-height: 48px; border-radius: var(--r-chico, 12px); border: 1px solid var(--hilo); background: rgba(255,255,255,.06);
+    color: var(--t1); padding: 0 14px; font: 500 1rem var(--f-texto); }
+  .aviso { color: var(--t2); font-size: 0.9rem; margin: 0; }
+  .error { color: #ffb4b4; font-size: 0.9rem; margin: 0; }
+  .enlace { color: var(--aqua); font-weight: 600; }
+  /* Mismo botón que comunidad.html (allí está en la página, no en estilo.css). */
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 18px; border-radius: 999px;
+    font: 700 15px var(--f-texto); cursor: pointer; border: 1px solid transparent; background: var(--aqua); color: var(--tinta); text-decoration: none;
+    transition: transform 120ms ease-out; }
+  .boton:active { transform: scale(0.97); }
+  .boton:disabled { opacity: .5; cursor: default; }
+  .boton.secundario { background: transparent; color: var(--t1); border-color: var(--hilo); }
+</style>
+</head>
+<body>
+<main class="panel" id="panel" aria-live="polite">
+  <p class="aviso">Cargando…</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
