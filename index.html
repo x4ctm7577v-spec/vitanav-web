@@ -234,9 +234,25 @@
     .barra-vidrio { border-radius: 28px; width: 100%; }
     .esquinas, .heroe .esq-abajo { font-size: 10px; letter-spacing: 0.12em; }
   }
+  /* Entrada del inicio: pasa una sola vez al abrir, dura ~1 s y solo mueve opacidad y posición (rápido). */
+  @keyframes entra-sube { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+  @keyframes entra-gigante { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
+  @keyframes entra-telefono { from { opacity: 0; transform: translateY(44px) rotate(2deg); } to { opacity: 1; transform: rotate(2deg); } }
+  @keyframes entra-aparece { from { opacity: 0; } to { opacity: 1; } }
+  .heroe .esquinas { animation: entra-aparece 0.7s ease-out both; }
+  .heroe .gigante { animation: entra-gigante 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.05s both; }
+  .heroe .telefono { animation: entra-telefono 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both; }
+  .heroe .esq-abajo { animation: entra-aparece 0.8s ease-out 0.7s both; }
+  .heroe-texto > * { animation: entra-sube 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .heroe-texto > :nth-child(1) { animation-delay: 0.4s; }
+  .heroe-texto > :nth-child(2) { animation-delay: 0.5s; }
+  .heroe-texto > :nth-child(3) { animation-delay: 0.6s; }
+  .heroe-texto > :nth-child(4) { animation-delay: 0.7s; }
+  .heroe-texto > :nth-child(5) { animation-delay: 0.8s; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition: none !important; }
+    .heroe .esquinas, .heroe .gigante, .heroe .telefono, .heroe .esq-abajo, .heroe-texto > * { animation: none !important; }
   }
 </style>
 <script src="visitas.js" defer></script>
